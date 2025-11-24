@@ -3,8 +3,8 @@ namespace FirebirdAdmin.Application.Collector.FBModels
     internal record FBAttachmentDBModel
     {
         public long AttachmentId { get; set; }
-        public int? ServerPid { get; set; }
-        public short? State { get; set; }
+        public int ServerPid { get; set; }
+        public short State { get; set; }
         public string? AttachmentName { get; set; }
         public string? User { get; set; }
         public string? Role { get; set; }
@@ -12,7 +12,7 @@ namespace FirebirdAdmin.Application.Collector.FBModels
         public string? RemoteAddress { get; set; }
         public int? RemotePid { get; set; }
         public short? CharacterSetId { get; set; }
-        public DateTimeOffset? Timestamp { get; set; }
+        public DateTimeOffset Timestamp { get; set; }
         public short? GarbageCollection { get; set; }
         public string? RemoteProcess { get; set; }
         public int? StatId { get; set; }
