@@ -1,10 +1,10 @@
 using System;
-using FirebirdAdmin.Application.Infrastructure;
-using FirebirdAdmin.Application.Models.Monitoring;
+using FirebirdAdmin.Services.Infrastructure;
+using FirebirdAdmin.Domain.Monitoring;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Logging;
 
-namespace FirebirdAdmin.Application.Collector
+namespace FirebirdAdmin.Services.Collector
 {
     public abstract class FBBaseCollector<T>(FirebirdConnectionFactory connectionFactory, ILogger logger) : ICollector<T> where T : MonitoringBaseEntity
     {

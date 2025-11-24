@@ -1,6 +1,6 @@
 using System;
 
-namespace FirebirdAdmin.Application.Models
+namespace FirebirdAdmin.Domain
 {
     public class FirebirdDatabase : BaseEntity
     {
@@ -14,5 +14,6 @@ namespace FirebirdAdmin.Application.Models
         public string Role { get; init; } = string.Empty;
         public int Dialect { get; init; }
         public int ConnectionTimeout { get; init; }
+        public int PollingIntervalSeconds { get; init; } = 60;
     }
 }

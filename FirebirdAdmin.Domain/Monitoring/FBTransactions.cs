@@ -1,6 +1,6 @@
 using System;
 
-namespace FirebirdAdmin.Application.Models.Monitoring
+namespace FirebirdAdmin.Domain.Monitoring
 {
     public class FBTransactions : MonitoringBaseEntity
     {

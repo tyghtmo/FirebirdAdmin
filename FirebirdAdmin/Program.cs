@@ -14,6 +14,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// TODO Map Routed
+// TODO Map Routes
 
 app.Run();

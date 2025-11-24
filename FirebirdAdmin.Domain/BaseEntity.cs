@@ -1,6 +1,6 @@
 using System;
 
-namespace FirebirdAdmin.Application.Models
+namespace FirebirdAdmin.Domain
 {
     public abstract class BaseEntity
     {

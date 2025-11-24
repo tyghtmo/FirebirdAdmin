@@ -1,8 +1,8 @@
-using FirebirdAdmin.Application.Models;
-using FirebirdAdmin.Application.Models.Monitoring;
+using FirebirdAdmin.Domain;
+using FirebirdAdmin.Domain.Monitoring;
 using Microsoft.EntityFrameworkCore;
 
-namespace FirebirdAdmin.Application.Data
+namespace FirebirdAdmin.Persistence
 {
     public class FirebirdAdminDbContext(DbContextOptions<FirebirdAdminDbContext> options) : DbContext(options)
     {

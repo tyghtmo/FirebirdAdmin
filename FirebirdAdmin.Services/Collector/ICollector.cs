@@ -1,7 +1,7 @@
 using System;
-using FirebirdAdmin.Application.Models.Monitoring;
+using FirebirdAdmin.Domain.Monitoring;
 
-namespace FirebirdAdmin.Application.Collector
+namespace FirebirdAdmin.Services.Collector
 {
     public interface ICollector<T> where T : MonitoringBaseEntity
     {

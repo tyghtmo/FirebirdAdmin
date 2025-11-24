@@ -1,4 +1,4 @@
-namespace FirebirdAdmin.Application.Collector.FBModels
+namespace FirebirdAdmin.Services.Collector.FBModels
 {
     internal record FBTransactionDBModel {
         public long TransactionId { get; init; }

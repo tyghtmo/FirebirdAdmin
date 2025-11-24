@@ -1,9 +1,9 @@
 using System;
-using FirebirdAdmin.Application.Models.Monitoring;
+using FirebirdAdmin.Domain.Monitoring;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace FirebirdAdmin.Application.Data.Configuration
+namespace FirebirdAdmin.Persistence.Configuration
 {
     public class FBTransactionsConfiguration : IEntityTypeConfiguration<FBTransactions>
     {

@@ -1,8 +1,8 @@
-using FirebirdAdmin.Application.Models;
+using FirebirdAdmin.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace FirebirdAdmin.Application.Data.Configuration
+namespace FirebirdAdmin.Persistence.Configuration
 {
     public class FirebirdDatabaseConfiguration : IEntityTypeConfiguration<FirebirdDatabase>
     {

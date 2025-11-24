@@ -10,4 +10,10 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\FirebirdAdmin.Services\FirebirdAdmin.Services.csproj" />
+    <ProjectReference Include="..\FirebirdAdmin.Persistence\FirebirdAdmin.Persistence.csproj" />
+    <ProjectReference Include="..\FirebirdAdmin.Domain\FirebirdAdmin.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

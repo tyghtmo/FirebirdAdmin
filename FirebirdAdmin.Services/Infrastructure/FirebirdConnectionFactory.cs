@@ -3,7 +3,7 @@ using System.Data;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Configuration;
 
-namespace FirebirdAdmin.Application.Infrastructure
+namespace FirebirdAdmin.Services.Infrastructure
 {
     public class FirebirdConnectionFactory(IConfiguration configuration)
     {
