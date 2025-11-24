@@ -1,17 +1,18 @@
 using Dapper;
+using FirebirdAdmin.Application.Collector.FBModels;
 using FirebirdAdmin.Application.Infrastructure;
 using FirebirdAdmin.Application.Models.Monitoring;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Logging;
 
-namespace FirebirdAdmin.Application.Collector;
-
-public class FBTransactionsCollector(FirebirdConnectionFactory connectionFactory, ILogger<FBTransactionsCollector> logger) 
-    : FBBaseCollector<FBTransactions>(connectionFactory, logger)
+namespace FirebirdAdmin.Application.Collector
 {
-    protected override async Task<List<FBTransactions>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken)
+    public class FBTransactionsCollector(FirebirdConnectionFactory connectionFactory, ILogger<FBTransactionsCollector> logger) 
+        : FBBaseCollector<FBTransactions>(connectionFactory, logger)
     {
-        var sql = @"
+        protected override async Task<List<FBTransactions>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken)
+        {
+            var sql = @"
             SELECT 
                 MON$TRANSACTION_ID AS TransactionId, 
                 MON$ATTACHMENT_ID AS AttachmentId, 
@@ -28,25 +29,26 @@ public class FBTransactionsCollector(FirebirdConnectionFactory connectionFactory
                 MON$STAT_ID AS StatId
             FROM MON$TRANSACTIONS";
 
-        var transactions = await connection.QueryAsync<FBTransactionDBModel>(new CommandDefinition(sql, cancellationToken: cancellationToken));
+            var transactions = await connection.QueryAsync<FBTransactionDBModel>(new CommandDefinition(sql, cancellationToken: cancellationToken));
 
-        return transactions.Select(t => new FBTransactions
-        {
-            DatabaseId = databaseId,
-            RecordedAt = DateTimeOffset.UtcNow,
-            TransactionId = t.TransactionId,
-            AttachmentId = t.AttachmentId,
-            State = t.State,
-            Timestamp = t.Timestamp,
-            TopTransaction = t.TopTransaction,
-            OldestTransaction = t.OldestTransaction,
-            OldestActive = t.OldestActive,
-            IsolationMode = t.IsolationMode,
-            LockTimeout = t.LockTimeout,
-            ReadOnly = t.ReadOnly,
-            AutoCommit = t.AutoCommit,
-            AutoUndo = t.AutoUndo,
-            StatId = t.StatId
-        }).ToList();
+            return [.. transactions.Select(t => new FBTransactions
+            {
+                DatabaseId = databaseId,
+                RecordedAt = DateTimeOffset.UtcNow,
+                TransactionId = t.TransactionId,
+                AttachmentId = t.AttachmentId,
+                State = t.State,
+                Timestamp = t.Timestamp,
+                TopTransaction = t.TopTransaction,
+                OldestTransaction = t.OldestTransaction,
+                OldestActive = t.OldestActive,
+                IsolationMode = t.IsolationMode,
+                LockTimeout = t.LockTimeout,
+                ReadOnly = t.ReadOnly,
+                AutoCommit = t.AutoCommit,
+                AutoUndo = t.AutoUndo,
+                StatId = t.StatId
+            })];
+        }
     }
 }
