@@ -3,19 +3,29 @@ using FirebirdAdmin.Services.Infrastructure;
 using FirebirdAdmin.Domain.Monitoring;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
+using FirebirdAdmin.Persistence;
 
 namespace FirebirdAdmin.Services.Collector
 {
-    public abstract class FBBaseCollector<T>(FirebirdConnectionFactory connectionFactory, ILogger logger) : ICollector<T> where T : MonitoringBaseEntity
+    public abstract class FBBaseCollector<T>(FirebirdConnectionFactory connectionFactory, FirebirdAdminDbContext dbContext, ILogger logger) : ICollector<T> where T : MonitoringBaseEntity
     {
         private readonly FirebirdConnectionFactory _connectionFactory = connectionFactory;
+        private readonly FirebirdAdminDbContext _dbContext = dbContext;
         private readonly ILogger _logger = logger;
 
         public async Task<List<T>> CollectAsync(Guid databaseId, CancellationToken cancellationToken)
         {
             _logStartingCollection(_logger, databaseId, null);
 
-            await using var connection = _connectionFactory.CreateConnection() as FbConnection;
+            var database = await _dbContext.FirebirdDatabases.FindAsync([databaseId], cancellationToken);
+
+            if (database == null)
+            {
+                throw new ArgumentException($"Database with Id {databaseId} not found.");
+            }
+
+            await using var connection = _connectionFactory.CreateConnection(database) as FbConnection;
             if (connection == null)
             {
                 _logFailedToCreateConnection(_logger, null);

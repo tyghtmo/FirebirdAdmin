@@ -5,10 +5,12 @@ using FirebirdAdmin.Domain.Monitoring;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Logging;
 
+using FirebirdAdmin.Persistence;
+
 namespace FirebirdAdmin.Services.Collector
 {
-    public partial class FBAttachmentsCollector(FirebirdConnectionFactory connectionFactory, ILogger<FBAttachmentsCollector> logger) 
-        : FBBaseCollector<FBAttachments>(connectionFactory, logger)
+    public partial class FBAttachmentsCollector(FirebirdConnectionFactory connectionFactory, FirebirdAdminDbContext dbContext, ILogger<FBAttachmentsCollector> logger) 
+        : FBBaseCollector<FBAttachments>(connectionFactory, dbContext, logger)
     {
         protected override async Task<List<FBAttachments>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken)
         {

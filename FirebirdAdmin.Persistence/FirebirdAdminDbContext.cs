@@ -6,9 +6,9 @@ namespace FirebirdAdmin.Persistence
 {
     public class FirebirdAdminDbContext(DbContextOptions<FirebirdAdminDbContext> options) : DbContext(options)
     {
-        public required DbSet<FirebirdDatabase> FirebirdDatabases { get; set; }
-        public required DbSet<FBAttachments> FBAttachments { get; set; }
-        public required DbSet<FBTransactions> FBTransactions { get; set; }
+        public DbSet<FirebirdDatabase> FirebirdDatabases { get; set; } = null!;
+        public DbSet<FBAttachments> FBAttachments { get; set; } = null!;
+        public DbSet<FBTransactions> FBTransactions { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

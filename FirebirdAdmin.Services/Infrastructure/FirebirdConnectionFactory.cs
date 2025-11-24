@@ -7,16 +7,9 @@ using Microsoft.Extensions.Configuration;
 
 namespace FirebirdAdmin.Services.Infrastructure
 {
-    public class FirebirdConnectionFactory(IConfiguration configuration, ICredentialManager credentialManager)
+    public class FirebirdConnectionFactory(ICredentialManager credentialManager)
     {
-        private readonly IConfiguration _configuration = configuration;
         private readonly ICredentialManager _credentialManager = credentialManager;
-
-        public IDbConnection CreateConnection()
-        {
-            var connectionString = _configuration.GetConnectionString("DefaultConnection");
-            return new FbConnection(connectionString);
-        }
 
         public IDbConnection CreateConnection(FirebirdDatabase database)
         {
