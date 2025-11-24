@@ -11,7 +11,7 @@ public abstract class FBBaseCollector<T>(FirebirdConnectionFactory connectionFac
     private readonly FirebirdConnectionFactory _connectionFactory = connectionFactory;
     private readonly ILogger _logger = logger;
 
-    public async Task<T> CollectAsync(Guid databaseId, CancellationToken cancellationToken)
+    public async Task<List<T>> CollectAsync(Guid databaseId, CancellationToken cancellationToken)
     {
         _logStartingCollection(_logger, databaseId, null);
 
@@ -28,7 +28,7 @@ public abstract class FBBaseCollector<T>(FirebirdConnectionFactory connectionFac
         return result;
     }
 
-    protected abstract Task<T> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken);
+    protected abstract Task<List<T>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken);
     
     # region Logging
     

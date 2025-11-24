@@ -5,5 +5,5 @@ namespace FirebirdAdmin.Application.Collector;
 
 public interface ICollector<T> where T : MonitoringBaseEntity
 {
-    Task<T> CollectAsync(Guid databaseId, CancellationToken cancellationToken);
+    Task<List<T>> CollectAsync(Guid databaseId, CancellationToken cancellationToken);
 }
