@@ -5,7 +5,6 @@ using FirebirdAdmin.Services.Infrastructure;
 using FirebirdAdmin.Services.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using FirebirdSql.Data.FirebirdClient;
 using FirebirdAdmin.Domain.Monitoring;

@@ -11,9 +11,9 @@ public class DatabaseRepository(FirebirdAdminDbContext dbContext) : IDatabaseRep
         return await dbContext.FirebirdDatabases.ToListAsync(cancellationToken);
     }
 
-    public async Task<FirebirdDatabase?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<FirebirdDatabase?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await dbContext.FirebirdDatabases.FindAsync(new object[] { id }, cancellationToken);
+        return await dbContext.FirebirdDatabases.FindAsync(id, cancellationToken);
     }
 
     public async Task<FirebirdDatabase> AddAsync(FirebirdDatabase database, CancellationToken cancellationToken = default)

@@ -22,6 +22,7 @@ public record DatabaseDetailDto(
     int PollingIntervalSeconds
 );
 
+
 public record CreateDatabaseDto(
     string Name,
     string DatabasePath,

@@ -36,7 +36,7 @@ public static class DatabaseEndpoints
         return Results.Ok(dtos);
     }
 
-    private static async Task<IResult> GetDatabaseById(int id, IDatabaseRepository repository)
+    private static async Task<IResult> GetDatabaseById(Guid id, IDatabaseRepository repository)
     {
         var db = await repository.GetByIdAsync(id);
 
@@ -112,7 +112,7 @@ public static class DatabaseEndpoints
     }
 
     private static async Task<IResult> UpdateDatabase(
-        int id,
+        Guid id,
         [FromBody] UpdateDatabaseDto dto,
         IDatabaseRepository repository,
         ICredentialManager credentialManager)
@@ -170,7 +170,7 @@ public static class DatabaseEndpoints
         return Results.Ok(resultDto);
     }
 
-    private static async Task<IResult> DeleteDatabase(int id, IDatabaseRepository repository)
+    private static async Task<IResult> DeleteDatabase(Guid id, IDatabaseRepository repository)
     {
         var database = await repository.GetByIdAsync(id);
 
@@ -185,7 +185,7 @@ public static class DatabaseEndpoints
     }
 
     private static async Task<IResult> TestConnection(
-        int id,
+        Guid id,
         IDatabaseRepository repository,
         FirebirdConnectionFactory connectionFactory)
     {

@@ -23,3 +23,5 @@ app.UseHttpsRedirection();
 app.MapDatabaseEndpoints();
 
 app.Run();
+
+public partial class Program { }

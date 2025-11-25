@@ -20,7 +20,7 @@ public class PersistenceTests : IntegrationTestBase
             .Options;
 
         _dbContext = new FirebirdAdminDbContext(options);
-        await _dbContext.Database.MigrateAsync();
+        await _dbContext.Database.MigrateAsync(TestContext.CancellationToken);
     }
 
     [TestCleanup]
@@ -58,7 +58,7 @@ public class PersistenceTests : IntegrationTestBase
         Assert.AreNotEqual(Guid.Empty, database.Id);
 
         // Read
-        var retrieved = await _dbContext.FirebirdDatabases.FindAsync(database.Id, cancellationToken: TestContext.CancellationToken);
+        var retrieved = await _dbContext.FirebirdDatabases.FindAsync(new object[] { database.Id }, cancellationToken: TestContext.CancellationToken);
         Assert.IsNotNull(retrieved);
         Assert.AreEqual("CRUD Test DB", retrieved.Name);
 
@@ -76,7 +76,7 @@ public class PersistenceTests : IntegrationTestBase
         _dbContext.FirebirdDatabases.Remove(retrieved);
         await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
 
-        var deleted = await _dbContext.FirebirdDatabases.FindAsync(database.Id, cancellationToken: TestContext.CancellationToken);
+        var deleted = await _dbContext.FirebirdDatabases.FindAsync(new object[] { database.Id }, cancellationToken: TestContext.CancellationToken);
         Assert.IsNull(deleted);
     }
 
@@ -259,8 +259,8 @@ public class PersistenceTests : IntegrationTestBase
         await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
 
         // Assert
-        var deletedAttachment = await _dbContext.FBAttachments.FindAsync(attachment.Id, cancellationToken: TestContext.CancellationToken);
-        var deletedTransaction = await _dbContext.FBTransactions.FindAsync(transaction.Id, cancellationToken: TestContext.CancellationToken);
+        var deletedAttachment = await _dbContext.FBAttachments.FindAsync(new object[] { attachment.Id }, cancellationToken: TestContext.CancellationToken);
+        var deletedTransaction = await _dbContext.FBTransactions.FindAsync(new object[] { transaction.Id }, cancellationToken: TestContext.CancellationToken);
 
         Assert.IsNull(deletedAttachment, "Attachment should be deleted via cascade");
         Assert.IsNull(deletedTransaction, "Transaction should be deleted via cascade");
@@ -357,7 +357,7 @@ public class PersistenceTests : IntegrationTestBase
         };
 
         _dbContext.FirebirdDatabases.Add(database);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
         return database;
     }
 
@@ -370,7 +370,7 @@ public class PersistenceTests : IntegrationTestBase
         };
 
         _dbContext.FBMonitoringRuns.Add(monitoringRun);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
         return monitoringRun;
     }
 
