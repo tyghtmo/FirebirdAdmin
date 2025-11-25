@@ -9,17 +9,31 @@ public abstract class IntegrationTestBase
     protected readonly PostgreSqlContainer _postgresContainer;
     protected readonly IContainer _firebirdContainer;
 
+    protected const string FIREBIRD_ROOT_PASSWORD = "masterkey";
+    protected const string FIREBIRD_IMAGE = "firebirdsql/firebird:5";
+    protected const string FIREBIRD_DATABASE = "test.fdb";
+    protected const string FIREBIRD_DATABASE_PATH = "/var/lib/firebird/data/test.fdb";
+    protected const string FIREBIRD_DEFAULT_CHARSET = "UTF8";
+    protected const int FIREBIRD_PORT = 3050;
+
     public IntegrationTestBase()
     {
         _postgresContainer = new PostgreSqlBuilder()
             .WithImage("postgres:15-alpine")
             .Build();
 
+        var firbirdVolume = new VolumeBuilder()
+            .WithName("firebird_data_volume")
+            .Build();
+
         _firebirdContainer = new ContainerBuilder()
-            .WithImage("firebirdsql/firebird:3.0")
-            .WithEnvironment("ISC_PASSWORD", "masterkey")
-            .WithPortBinding(3050, 3050)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(".*Firebird TCP/IP wait.*"))
+            .WithImage(FIREBIRD_IMAGE)
+            .WithEnvironment("FIREBIRD_ROOT_PASSWORD", FIREBIRD_ROOT_PASSWORD)
+            .WithEnvironment("FIREBIRD_DATABASE", FIREBIRD_DATABASE)
+            .WithEnvironment("FIREBIRD_DEFAULT_CHARSET", FIREBIRD_DEFAULT_CHARSET)
+            .WithPortBinding(FIREBIRD_PORT, FIREBIRD_PORT)
+            .WithVolumeMount(firbirdVolume, "/var/lib/firebird/data")
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(FIREBIRD_PORT))
             .Build();
     }
 
@@ -46,6 +60,6 @@ public abstract class IntegrationTestBase
     {
         var host = _firebirdContainer.Hostname;
         var port = _firebirdContainer.GetMappedPublicPort(3050);
-        return $"User=SYSDBA;Password=masterkey;Database={host}/{port}:/firebird/data/test.fdb;DataSource={host};Port={port};Dialect=3;Charset=NONE;Role=;Connection lifetime=15;Pooling=true;MinPoolSize=0;MaxPoolSize=50;Packet Size=8192;ServerType=0;";
+        return $"User=SYSDBA;Password=masterkey;Database={host}/{port}:{FIREBIRD_DATABASE_PATH};DataSource={host};Port={port};Dialect=3;Charset=NONE;Role=;Connection lifetime=15;Pooling=true;MinPoolSize=0;MaxPoolSize=50;Packet Size=8192;ServerType=0;";
     }
 }

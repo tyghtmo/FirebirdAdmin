@@ -61,16 +61,16 @@ public class MonitoringCollectionTests : IntegrationTestBase
         // Create the Firebird database
         FbConnection.CreateDatabase(GetFirebirdConnectionString(), 4096, true, true);
 
-        var encryptedPassword = _credentialManager.Encrypt("masterkey");
+        var encryptedPassword = _credentialManager.Encrypt(FIREBIRD_ROOT_PASSWORD);
         var firebirdDb = new FirebirdDatabase
         {
             Name = "Test DB",
-            DatabasePath = "/firebird/data/test.fdb",
+            DatabasePath = FIREBIRD_DATABASE_PATH,
             Server = _firebirdContainer.Hostname,
-            Port = _firebirdContainer.GetMappedPublicPort(3050),
+            Port = _firebirdContainer.GetMappedPublicPort(FIREBIRD_PORT),
             Username = "SYSDBA",
             EncryptedPassword = encryptedPassword,
-            Charset = "NONE",
+            Charset = FIREBIRD_DEFAULT_CHARSET,
             Role = "",
             Dialect = 3,
             ConnectionTimeout = 15,

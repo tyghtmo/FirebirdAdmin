@@ -1,3 +1,5 @@
+using FirebirdSql.Data.Types;
+
 namespace FirebirdAdmin.Services.Collector.FBModels
 {
     internal record FBAttachmentDBModel
@@ -12,7 +14,7 @@ namespace FirebirdAdmin.Services.Collector.FBModels
         public string? RemoteAddress { get; set; }
         public int? RemotePid { get; set; }
         public short? CharacterSetId { get; set; }
-        public DateTimeOffset Timestamp { get; set; }
+        public FbZonedDateTime Timestamp { get; set; }
         public short? GarbageCollection { get; set; }
         public string? RemoteProcess { get; set; }
         public int? StatId { get; set; }
@@ -23,7 +25,7 @@ namespace FirebirdAdmin.Services.Collector.FBModels
         public string? AuthMethod { get; set; }
         public short? SystemFlag { get; set; }
         public int? IdleTimeout { get; set; }
-        public DateTimeOffset? IdleTimer { get; set; }
+        public FbZonedDateTime? IdleTimer { get; set; }
         public int? StatementTimeout { get; set; }
         public short? WireCompressed { get; set; }
         public short? WireEncrypted { get; set; }

@@ -6,10 +6,11 @@ using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Logging;
 
 using FirebirdAdmin.Persistence;
+using FirebirdSql.Data.Types;
 
 namespace FirebirdAdmin.Services.Collector
 {
-    public partial class FBAttachmentsCollector(FirebirdConnectionFactory connectionFactory, FirebirdAdminDbContext dbContext, ILogger<FBAttachmentsCollector> logger) 
+    public partial class FBAttachmentsCollector(FirebirdConnectionFactory connectionFactory, FirebirdAdminDbContext dbContext, ILogger<FBAttachmentsCollector> logger)
         : FBBaseCollector<FBAttachments>(connectionFactory, dbContext, logger)
     {
         protected override async Task<List<FBAttachments>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken)
@@ -26,7 +27,7 @@ namespace FirebirdAdmin.Services.Collector
                 MON$REMOTE_ADDRESS AS RemoteAddress,
                 MON$REMOTE_PID AS RemotePid,
                 MON$CHARACTER_SET_ID AS CharacterSetId,
-                MON$TIMESTAMP AS Timestamp,
+                MON$TIMESTAMP AS ""Timestamp"",
                 MON$GARBAGE_COLLECTION AS GarbageCollection,
                 MON$REMOTE_PROCESS AS RemoteProcess,
                 MON$STAT_ID AS StatId,
@@ -37,7 +38,7 @@ namespace FirebirdAdmin.Services.Collector
                 MON$AUTH_METHOD AS AuthMethod,
                 MON$SYSTEM_FLAG AS SystemFlag,
                 MON$IDLE_TIMEOUT AS IdleTimeout,
-                MON$IDLE_TIMER AS IdleTimer,
+                CAST(MON$IDLE_TIMER AS TIMESTAMP) AS IdleTimer,
                 MON$STATEMENT_TIMEOUT AS StatementTimeout,
                 MON$WIRE_COMPRESSED AS WireCompressed,
                 MON$WIRE_ENCRYPTED AS WireEncrypted,
@@ -62,7 +63,7 @@ namespace FirebirdAdmin.Services.Collector
                 RemoteAddress = a.RemoteAddress,
                 RemotePid = a.RemotePid,
                 CharacterSetId = a.CharacterSetId,
-                Timestamp = a.Timestamp,
+                Timestamp = ConvertToDateTimeOffset(a.Timestamp),
                 GarbageCollection = a.GarbageCollection,
                 RemoteProcess = a.RemoteProcess,
                 StatId = a.StatId,
@@ -73,7 +74,7 @@ namespace FirebirdAdmin.Services.Collector
                 AuthMethod = a.AuthMethod,
                 SystemFlag = a.SystemFlag,
                 IdleTimeout = a.IdleTimeout,
-                IdleTimer = a.IdleTimer,
+                IdleTimer = a.IdleTimer.HasValue ? ConvertToDateTimeOffset(a.IdleTimer.Value) : (DateTimeOffset?)null,
                 StatementTimeout = a.StatementTimeout,
                 WireCompressed = a.WireCompressed.HasValue ? a.WireCompressed.Value == 1 : null,
                 WireEncrypted = a.WireEncrypted.HasValue ? a.WireEncrypted.Value == 1 : null,
@@ -81,6 +82,21 @@ namespace FirebirdAdmin.Services.Collector
                 SessionTimezone = a.SessionTimezone,
                 ParallelWorkers = a.ParallelWorkers
             })];
+        }
+
+        private static DateTimeOffset ConvertToDateTimeOffset(FbZonedDateTime fbZonedDateTime)
+        {
+            var dateTime = fbZonedDateTime.DateTime;
+            var offset = fbZonedDateTime.Offset;
+
+            if (offset is null)
+            {
+                return new DateTimeOffset(dateTime, TimeSpan.Zero);
+            }
+            else
+            {
+                return new DateTimeOffset(dateTime, offset.Value);
+            }
         }
     }
 }
