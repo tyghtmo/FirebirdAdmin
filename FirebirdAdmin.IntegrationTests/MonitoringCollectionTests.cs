@@ -58,6 +58,96 @@ public class MonitoringCollectionTests : IntegrationTestBase
     public async Task CollectAttachments_ShouldReturnData()
     {
         // Arrange
+        var firebirdDb = await SetupFirebirdDatabase();
+        var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
+
+        // Act
+        var result = await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
+
+        // Assert
+        Assert.IsNotNull(result);
+        // We expect at least one attachment (the collector itself)
+        Assert.AreNotEqual(0, result.Count, "Should have collected at least one attachment");
+    }
+
+    [TestMethod]
+    public async Task CollectTransactions_ShouldReturnData()
+    {
+        // Arrange
+        var firebirdDb = await SetupFirebirdDatabase();
+        var collector = new FBTransactionsCollector(_connectionFactory, _dbContext, NullLogger<FBTransactionsCollector>.Instance);
+
+        // Open a connection and start a transaction to ensure there is something to collect
+        using var connection = new FbConnection(GetFirebirdConnectionString());
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        // Act
+        var result = await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreNotEqual(0, result.Count, "Should have collected at least one transaction");
+    }
+
+    [TestMethod]
+    public async Task Collect_ShouldThrow_WhenDatabaseNotFound()
+    {
+        // Arrange
+        var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
+        var nonExistentId = Guid.NewGuid();
+
+        // Act & Assert
+        try
+        {
+            await collector.CollectAsync(nonExistentId, CancellationToken.None);
+            Assert.Fail("Expected ArgumentException was not thrown.");
+        }
+        catch (ArgumentException)
+        {
+            // Expected
+        }
+    }
+
+    [TestMethod]
+    public async Task Collect_ShouldThrow_WhenConnectionFails()
+    {
+        // Arrange
+        var encryptedPassword = _credentialManager.Encrypt(FIREBIRD_ROOT_PASSWORD);
+        var firebirdDb = new FirebirdDatabase
+        {
+            Name = "Invalid DB",
+            DatabasePath = FIREBIRD_DATABASE_PATH,
+            Server = "invalid-host",
+            Port = 12345,
+            Username = "SYSDBA",
+            EncryptedPassword = encryptedPassword,
+            Charset = FIREBIRD_DEFAULT_CHARSET,
+            Role = "",
+            Dialect = 3,
+            ConnectionTimeout = 1,
+            PollingIntervalSeconds = 60
+        };
+
+        _dbContext.FirebirdDatabases.Add(firebirdDb);
+        await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
+
+        var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
+
+        // Act & Assert
+        try
+        {
+            await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
+            Assert.Fail("Expected exception was not thrown.");
+        }
+        catch (Exception ex) when (ex is not AssertFailedException)
+        {
+            // Expected
+        }
+    }
+
+    private async Task<FirebirdDatabase> SetupFirebirdDatabase()
+    {
         // Create the Firebird database
         FbConnection.CreateDatabase(GetFirebirdConnectionString(), 4096, true, true);
 
@@ -80,15 +170,7 @@ public class MonitoringCollectionTests : IntegrationTestBase
         _dbContext.FirebirdDatabases.Add(firebirdDb);
         await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
 
-        var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
-
-        // Act
-        var result = await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
-
-        // Assert
-        Assert.IsNotNull(result);
-        // We expect at least one attachment (the collector itself)
-        Assert.AreNotEqual(0, result.Count, "Should have collected at least one attachment");
+        return firebirdDb;
     }
 
     public TestContext TestContext { get; set; }

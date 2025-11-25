@@ -19,7 +19,7 @@ namespace FirebirdAdmin.Services.Collector
                 MON$TRANSACTION_ID AS TransactionId, 
                 MON$ATTACHMENT_ID AS AttachmentId, 
                 MON$STATE AS State, 
-                MON$TIMESTAMP AS Timestamp, 
+                MON$TIMESTAMP AS ""Timestamp"", 
                 MON$TOP_TRANSACTION AS TopTransaction, 
                 MON$OLDEST_TRANSACTION AS OldestTransaction, 
                 MON$OLDEST_ACTIVE AS OldestActive, 

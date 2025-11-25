@@ -23,7 +23,6 @@ public abstract class IntegrationTestBase
             .Build();
 
         var firbirdVolume = new VolumeBuilder()
-            .WithName("firebird_data_volume")
             .Build();
 
         _firebirdContainer = new ContainerBuilder()
@@ -31,7 +30,7 @@ public abstract class IntegrationTestBase
             .WithEnvironment("FIREBIRD_ROOT_PASSWORD", FIREBIRD_ROOT_PASSWORD)
             .WithEnvironment("FIREBIRD_DATABASE", FIREBIRD_DATABASE)
             .WithEnvironment("FIREBIRD_DEFAULT_CHARSET", FIREBIRD_DEFAULT_CHARSET)
-            .WithPortBinding(FIREBIRD_PORT, FIREBIRD_PORT)
+            .WithPortBinding(FIREBIRD_PORT, true)
             .WithVolumeMount(firbirdVolume, "/var/lib/firebird/data")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(FIREBIRD_PORT))
             .Build();
