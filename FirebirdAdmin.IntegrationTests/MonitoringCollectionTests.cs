@@ -30,7 +30,7 @@ public class MonitoringCollectionTests : IntegrationTestBase
             .Options;
 
         _dbContext = new FirebirdAdminDbContext(options);
-        await _dbContext.Database.EnsureCreatedAsync();
+        await _dbContext.Database.EnsureCreatedAsync(TestContext.CancellationToken);
 
         // Setup Configuration and CredentialManager
         var inMemorySettings = new Dictionary<string, string?> {
@@ -77,12 +77,17 @@ public class MonitoringCollectionTests : IntegrationTestBase
         // Arrange
         var firebirdDb = await SetupFirebirdDatabase();
         var monitoringRun = await SetupMonitoringRun(firebirdDb.Id);
-        var collector = new FBTransactionsCollector(_connectionFactory, _dbContext, NullLogger<FBTransactionsCollector>.Instance);
-
+        
         // Open a connection and start a transaction to ensure there is something to collect
         using var connection = new FbConnection(GetFirebirdConnectionString());
         connection.Open();
         using var transaction = connection.BeginTransaction();
+
+        // We need to collect attachments first because of FK constraint
+        var attachmentCollector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
+        await attachmentCollector.CollectAsync(monitoringRun, CancellationToken.None);
+
+        var collector = new FBTransactionsCollector(_connectionFactory, _dbContext, NullLogger<FBTransactionsCollector>.Instance);
 
         // Act
         var result = await collector.CollectAsync(monitoringRun, CancellationToken.None);

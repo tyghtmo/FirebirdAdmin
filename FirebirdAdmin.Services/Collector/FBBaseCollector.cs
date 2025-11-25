@@ -26,8 +26,20 @@ namespace FirebirdAdmin.Services.Collector
 
             await connection.OpenAsync(cancellationToken);
             var result = await CollectInternalAsync(monitoringRun, connection, cancellationToken);
+
+            if (result.Count != 0)
+            {
+                _dbContext.Set<T>().AddRange(result);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
             _logCompletedCollection(_logger, monitoringRun.DatabaseId, null);
             return result;
+        }
+
+        async Task ICollector.CollectAsync(FBMonitoringRun monitoringRun, CancellationToken cancellationToken)
+        {
+            await CollectAsync(monitoringRun, cancellationToken);
         }
 
         protected abstract Task<List<T>> CollectInternalAsync(FBMonitoringRun monitoringRun, FbConnection connection, CancellationToken cancellationToken);

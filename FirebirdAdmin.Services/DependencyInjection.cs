@@ -11,8 +11,17 @@ namespace FirebirdAdmin.Services
         {
             services.AddSingleton<ICredentialManager, CredentialManager>();
             services.AddScoped<FirebirdConnectionFactory>();
-            services.AddScoped<ICollector<Domain.Monitoring.FBAttachments>, FBAttachmentsCollector>();
-            services.AddScoped<ICollector<Domain.Monitoring.FBTransactions>, FBTransactionsCollector>();
+
+            services.AddScoped<FBAttachmentsCollector>();
+            services.AddScoped<ICollector<Domain.Monitoring.FBAttachments>>(sp => sp.GetRequiredService<FBAttachmentsCollector>());
+            services.AddScoped<ICollector>(sp => sp.GetRequiredService<FBAttachmentsCollector>());
+
+            services.AddScoped<FBTransactionsCollector>();
+            services.AddScoped<ICollector<Domain.Monitoring.FBTransactions>>(sp => sp.GetRequiredService<FBTransactionsCollector>());
+            services.AddScoped<ICollector>(sp => sp.GetRequiredService<FBTransactionsCollector>());
+
+            services.AddScoped<IMonitoringCollector, MonitoringCollector>();
+
             return services;
         }
     }

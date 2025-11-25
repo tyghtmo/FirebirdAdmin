@@ -2,8 +2,13 @@ using FirebirdAdmin.Domain.Monitoring;
 
 namespace FirebirdAdmin.Services.Collector
 {
-    public interface ICollector<T> where T : MonitoringBaseEntity
+    public interface ICollector
     {
-        Task<List<T>> CollectAsync(FBMonitoringRun monitoringRun, CancellationToken cancellationToken);
+        Task CollectAsync(FBMonitoringRun monitoringRun, CancellationToken cancellationToken);
+    }
+
+    public interface ICollector<T> : ICollector where T : MonitoringBaseEntity
+    {
+        new Task<List<T>> CollectAsync(FBMonitoringRun monitoringRun, CancellationToken cancellationToken);
     }
 }
