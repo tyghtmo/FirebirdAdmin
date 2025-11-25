@@ -1,9 +1,7 @@
-using System;
 using System.Data;
 using FirebirdAdmin.Domain;
 using FirebirdAdmin.Services.Security;
 using FirebirdSql.Data.FirebirdClient;
-using Microsoft.Extensions.Configuration;
 
 namespace FirebirdAdmin.Services.Infrastructure
 {

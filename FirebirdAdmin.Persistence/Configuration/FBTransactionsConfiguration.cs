@@ -1,4 +1,3 @@
-using System;
 using FirebirdAdmin.Domain.Monitoring;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,12 +14,17 @@ namespace FirebirdAdmin.Persistence.Configuration
 
             // MonitoringBaseEntity properties
             builder.Property(x => x.Id).ValueGeneratedOnAdd();
-            builder.Property(x => x.RecordedAt).IsRequired();
+            builder.Property(x => x.MonitoringRunId).IsRequired();
             builder.Property(x => x.DatabaseId).IsRequired();
 
             builder.HasOne(x => x.Database)
                 .WithMany()
                 .HasForeignKey(x => x.DatabaseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne(x => x.MonitoringRun)
+                .WithMany()
+                .HasForeignKey(x => x.MonitoringRunId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // FBTransactions properties
@@ -40,8 +44,8 @@ namespace FirebirdAdmin.Persistence.Configuration
 
             builder.HasOne(x => x.Attachment)
                 .WithMany(x => x.Transactions)
-                .HasForeignKey(x => new { x.DatabaseId, x.RecordedAt, x.AttachmentId })
-                .HasPrincipalKey(x => new { x.DatabaseId, x.RecordedAt, x.AttachmentId });
+                .HasForeignKey(x => new { x.DatabaseId, x.MonitoringRunId, x.AttachmentId })
+                .HasPrincipalKey(x => new { x.DatabaseId, x.MonitoringRunId, x.AttachmentId });
         }
     }
 }

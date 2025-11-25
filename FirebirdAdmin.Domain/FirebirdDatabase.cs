@@ -1,5 +1,3 @@
-using System;
-
 namespace FirebirdAdmin.Domain
 {
     public class FirebirdDatabase : BaseEntity

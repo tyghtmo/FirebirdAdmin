@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace FirebirdAdmin.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class InitialMigration : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -42,6 +42,26 @@ namespace FirebirdAdmin.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "FBMonitoringRuns",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    DatabaseId = table.Column<Guid>(type: "uuid", nullable: false),
+                    StartedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CompletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_FBMonitoringRuns", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_FBMonitoringRuns_FirebirdDatabases_DatabaseId",
+                        column: x => x.DatabaseId,
+                        principalTable: "FirebirdDatabases",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "FBAttachments",
                 columns: table => new
                 {
@@ -74,12 +94,19 @@ namespace FirebirdAdmin.Persistence.Migrations
                     WireCryptPlugin = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                     SessionTimezone = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                     ParallelWorkers = table.Column<int>(type: "integer", nullable: true),
-                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    DatabaseId = table.Column<Guid>(type: "uuid", nullable: false)
+                    DatabaseId = table.Column<Guid>(type: "uuid", nullable: false),
+                    MonitoringRunId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_FBAttachments", x => x.Id);
+                    table.UniqueConstraint("AK_FBAttachments_DatabaseId_MonitoringRunId_AttachmentId", x => new { x.DatabaseId, x.MonitoringRunId, x.AttachmentId });
+                    table.ForeignKey(
+                        name: "FK_FBAttachments_FBMonitoringRuns_MonitoringRunId",
+                        column: x => x.MonitoringRunId,
+                        principalTable: "FBMonitoringRuns",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_FBAttachments_FirebirdDatabases_DatabaseId",
                         column: x => x.DatabaseId,
@@ -106,12 +133,24 @@ namespace FirebirdAdmin.Persistence.Migrations
                     AutoCommit = table.Column<short>(type: "smallint", nullable: false),
                     AutoUndo = table.Column<short>(type: "smallint", nullable: false),
                     StatId = table.Column<int>(type: "integer", nullable: false),
-                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    DatabaseId = table.Column<Guid>(type: "uuid", nullable: false)
+                    DatabaseId = table.Column<Guid>(type: "uuid", nullable: false),
+                    MonitoringRunId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_FBTransactions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_FBTransactions_FBAttachments_DatabaseId_MonitoringRunId_Att~",
+                        columns: x => new { x.DatabaseId, x.MonitoringRunId, x.AttachmentId },
+                        principalTable: "FBAttachments",
+                        principalColumns: new[] { "DatabaseId", "MonitoringRunId", "AttachmentId" },
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_FBTransactions_FBMonitoringRuns_MonitoringRunId",
+                        column: x => x.MonitoringRunId,
+                        principalTable: "FBMonitoringRuns",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_FBTransactions_FirebirdDatabases_DatabaseId",
                         column: x => x.DatabaseId,
@@ -121,24 +160,37 @@ namespace FirebirdAdmin.Persistence.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_FBAttachments_DatabaseId",
+                name: "IX_FBAttachments_MonitoringRunId",
                 table: "FBAttachments",
+                column: "MonitoringRunId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_FBMonitoringRuns_DatabaseId",
+                table: "FBMonitoringRuns",
                 column: "DatabaseId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_FBTransactions_DatabaseId",
+                name: "IX_FBTransactions_DatabaseId_MonitoringRunId_AttachmentId",
                 table: "FBTransactions",
-                column: "DatabaseId");
+                columns: new[] { "DatabaseId", "MonitoringRunId", "AttachmentId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_FBTransactions_MonitoringRunId",
+                table: "FBTransactions",
+                column: "MonitoringRunId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "FBTransactions");
+
+            migrationBuilder.DropTable(
                 name: "FBAttachments");
 
             migrationBuilder.DropTable(
-                name: "FBTransactions");
+                name: "FBMonitoringRuns");
 
             migrationBuilder.DropTable(
                 name: "FirebirdDatabases");

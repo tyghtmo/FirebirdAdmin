@@ -144,11 +144,11 @@ namespace FirebirdAdmin.Persistence.Migrations
                     b.Property<DateTimeOffset?>("IdleTimer")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("MonitoringRunId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("ParallelWorkers")
                         .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("RecordedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("RemoteAddress")
                         .HasMaxLength(255)
@@ -219,7 +219,31 @@ namespace FirebirdAdmin.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MonitoringRunId");
+
                     b.ToTable("FBAttachments", (string)null);
+                });
+
+            modelBuilder.Entity("FirebirdAdmin.Domain.Monitoring.FBMonitoringRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DatabaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DatabaseId");
+
+                    b.ToTable("FBMonitoringRuns", (string)null);
                 });
 
             modelBuilder.Entity("FirebirdAdmin.Domain.Monitoring.FBTransactions", b =>
@@ -246,6 +270,9 @@ namespace FirebirdAdmin.Persistence.Migrations
                     b.Property<short>("LockTimeout")
                         .HasColumnType("smallint");
 
+                    b.Property<Guid>("MonitoringRunId")
+                        .HasColumnType("uuid");
+
                     b.Property<long>("OldestActive")
                         .HasColumnType("bigint");
 
@@ -254,9 +281,6 @@ namespace FirebirdAdmin.Persistence.Migrations
 
                     b.Property<short>("ReadOnly")
                         .HasColumnType("smallint");
-
-                    b.Property<DateTimeOffset>("RecordedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("StatId")
                         .HasColumnType("integer");
@@ -275,12 +299,33 @@ namespace FirebirdAdmin.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DatabaseId", "RecordedAt", "AttachmentId");
+                    b.HasIndex("MonitoringRunId");
+
+                    b.HasIndex("DatabaseId", "MonitoringRunId", "AttachmentId");
 
                     b.ToTable("FBTransactions", (string)null);
                 });
 
             modelBuilder.Entity("FirebirdAdmin.Domain.Monitoring.FBAttachments", b =>
+                {
+                    b.HasOne("FirebirdAdmin.Domain.FirebirdDatabase", "Database")
+                        .WithMany()
+                        .HasForeignKey("DatabaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FirebirdAdmin.Domain.Monitoring.FBMonitoringRun", "MonitoringRun")
+                        .WithMany()
+                        .HasForeignKey("MonitoringRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Database");
+
+                    b.Navigation("MonitoringRun");
+                });
+
+            modelBuilder.Entity("FirebirdAdmin.Domain.Monitoring.FBMonitoringRun", b =>
                 {
                     b.HasOne("FirebirdAdmin.Domain.FirebirdDatabase", "Database")
                         .WithMany()
@@ -299,16 +344,24 @@ namespace FirebirdAdmin.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FirebirdAdmin.Domain.Monitoring.FBMonitoringRun", "MonitoringRun")
+                        .WithMany()
+                        .HasForeignKey("MonitoringRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("FirebirdAdmin.Domain.Monitoring.FBAttachments", "Attachment")
                         .WithMany("Transactions")
-                        .HasForeignKey("DatabaseId", "RecordedAt", "AttachmentId")
-                        .HasPrincipalKey("DatabaseId", "RecordedAt", "AttachmentId")
+                        .HasForeignKey("DatabaseId", "MonitoringRunId", "AttachmentId")
+                        .HasPrincipalKey("DatabaseId", "MonitoringRunId", "AttachmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Attachment");
 
                     b.Navigation("Database");
+
+                    b.Navigation("MonitoringRun");
                 });
 
             modelBuilder.Entity("FirebirdAdmin.Domain.Monitoring.FBAttachments", b =>

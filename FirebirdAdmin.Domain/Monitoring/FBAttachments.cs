@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace FirebirdAdmin.Domain.Monitoring
 {
     public class FBAttachments : MonitoringBaseEntity

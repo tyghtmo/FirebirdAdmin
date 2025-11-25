@@ -9,6 +9,7 @@ namespace FirebirdAdmin.Persistence
         public DbSet<FirebirdDatabase> FirebirdDatabases { get; set; } = null!;
         public DbSet<FBAttachments> FBAttachments { get; set; } = null!;
         public DbSet<FBTransactions> FBTransactions { get; set; } = null!;
+        public DbSet<FBMonitoringRun> FBMonitoringRuns { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

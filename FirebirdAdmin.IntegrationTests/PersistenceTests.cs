@@ -1,8 +1,7 @@
 using FirebirdAdmin.Domain;
+using FirebirdAdmin.Domain.Monitoring;
 using FirebirdAdmin.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 
 namespace FirebirdAdmin.IntegrationTests;
 
@@ -86,10 +85,11 @@ public class PersistenceTests : IntegrationTestBase
     {
         // Arrange
         var database = await CreateTestDatabaseAsync();
-        var attachment = new Domain.Monitoring.FBAttachments
+        var monitoringRun = await CreateTestMonitoringRunAsync(database.Id);
+        var attachment = new FBAttachments
         {
             DatabaseId = database.Id,
-            RecordedAt = DateTimeOffset.UtcNow,
+            MonitoringRunId = monitoringRun.Id,
             AttachmentId = 12345,
             ServerPid = 1001,
             State = 1,
@@ -133,13 +133,14 @@ public class PersistenceTests : IntegrationTestBase
     {
         // Arrange
         var database = await CreateTestDatabaseAsync();
+        var monitoringRun = await CreateTestMonitoringRunAsync(database.Id);
         var recordedAt = DateTimeOffset.UtcNow;
         var attachmentId = 12345L;
 
-        var attachment = new Domain.Monitoring.FBAttachments
+        var attachment = new FBAttachments
         {
             DatabaseId = database.Id,
-            RecordedAt = recordedAt,
+            MonitoringRunId = monitoringRun.Id,
             AttachmentId = attachmentId,
             State = 1,
             AttachmentName = "Test Attachment",
@@ -162,10 +163,10 @@ public class PersistenceTests : IntegrationTestBase
         };
         _dbContext.FBAttachments.Add(attachment);
 
-        var transaction = new Domain.Monitoring.FBTransactions
+        var transaction = new FBTransactions
         {
             DatabaseId = database.Id,
-            RecordedAt = recordedAt,
+            MonitoringRunId = monitoringRun.Id,
             TransactionId = 98765,
             AttachmentId = attachmentId,
             State = 1,
@@ -202,12 +203,12 @@ public class PersistenceTests : IntegrationTestBase
     {
         // Arrange
         var database = await CreateTestDatabaseAsync();
-        var recordedAt = DateTimeOffset.UtcNow;
+        var monitoringRun = await CreateTestMonitoringRunAsync(database.Id);
 
-        var attachment = new Domain.Monitoring.FBAttachments
+        var attachment = new FBAttachments
         {
             DatabaseId = database.Id,
-            RecordedAt = recordedAt,
+            MonitoringRunId = monitoringRun.Id,
             AttachmentId = 12345,
             ServerPid = 1001,
             State = 1,
@@ -231,10 +232,10 @@ public class PersistenceTests : IntegrationTestBase
         };
         _dbContext.FBAttachments.Add(attachment);
 
-        var transaction = new Domain.Monitoring.FBTransactions
+        var transaction = new FBTransactions
         {
             DatabaseId = database.Id,
-            RecordedAt = recordedAt,
+            MonitoringRunId = monitoringRun.Id,
             TransactionId = 98765,
             AttachmentId = 12345,
             State = 1,
@@ -270,13 +271,13 @@ public class PersistenceTests : IntegrationTestBase
     {
         // Arrange
         var database = await CreateTestDatabaseAsync();
-        var recordedAt = DateTimeOffset.UtcNow;
+        var monitoringRun = await CreateTestMonitoringRunAsync(database.Id);
         var attachmentId = 1001L;
 
-        var attachment = new Domain.Monitoring.FBAttachments
+        var attachment = new FBAttachments
         {
             DatabaseId = database.Id,
-            RecordedAt = recordedAt,
+            MonitoringRunId = monitoringRun.Id,
             AttachmentId = attachmentId,
             State = 1,
             AttachmentName = "Test Attachment",
@@ -298,10 +299,10 @@ public class PersistenceTests : IntegrationTestBase
             SystemFlag = 0
         };
 
-        var transaction = new Domain.Monitoring.FBTransactions
+        var transaction = new FBTransactions
         {
             DatabaseId = database.Id,
-            RecordedAt = recordedAt,
+            MonitoringRunId = monitoringRun.Id,
             TransactionId = 2001L,
             AttachmentId = attachmentId,
             State = 1,
@@ -332,7 +333,7 @@ public class PersistenceTests : IntegrationTestBase
 
         // Assert
         Assert.IsNotNull(savedAttachment);
-        Assert.AreEqual(1, savedAttachment.Transactions.Count);
+        Assert.HasCount(1, savedAttachment.Transactions);
         var savedTransaction = savedAttachment.Transactions.First();
         Assert.AreEqual(transaction.TransactionId, savedTransaction.TransactionId);
         Assert.AreEqual(attachment.AttachmentId, savedTransaction.AttachmentId);
@@ -358,5 +359,18 @@ public class PersistenceTests : IntegrationTestBase
         _dbContext.FirebirdDatabases.Add(database);
         await _dbContext.SaveChangesAsync();
         return database;
+    }
+
+    private async Task<FBMonitoringRun> CreateTestMonitoringRunAsync(Guid databaseId)
+    {
+        var monitoringRun = new FBMonitoringRun
+        {
+            DatabaseId = databaseId,
+            StartedAt = DateTimeOffset.UtcNow
+        };
+
+        _dbContext.FBMonitoringRuns.Add(monitoringRun);
+        await _dbContext.SaveChangesAsync();
+        return monitoringRun;
     }
 }

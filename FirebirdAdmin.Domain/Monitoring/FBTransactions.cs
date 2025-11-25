@@ -1,5 +1,3 @@
-using System;
-
 namespace FirebirdAdmin.Domain.Monitoring
 {
     public class FBTransactions : MonitoringBaseEntity

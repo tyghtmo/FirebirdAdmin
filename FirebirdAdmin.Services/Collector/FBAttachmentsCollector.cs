@@ -13,7 +13,7 @@ namespace FirebirdAdmin.Services.Collector
     public partial class FBAttachmentsCollector(FirebirdConnectionFactory connectionFactory, FirebirdAdminDbContext dbContext, ILogger<FBAttachmentsCollector> logger)
         : FBBaseCollector<FBAttachments>(connectionFactory, dbContext, logger)
     {
-        protected override async Task<List<FBAttachments>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken)
+        protected override async Task<List<FBAttachments>> CollectInternalAsync(FBMonitoringRun monitoringRun, FbConnection connection, CancellationToken cancellationToken)
         {
             var sql = @"
             SELECT 
@@ -51,8 +51,8 @@ namespace FirebirdAdmin.Services.Collector
 
             return [.. attachments.Select(a => new FBAttachments
             {
-                DatabaseId = databaseId,
-                RecordedAt = DateTimeOffset.UtcNow,
+                DatabaseId = monitoringRun.DatabaseId,
+                MonitoringRunId = monitoringRun.Id,
                 AttachmentId = a.AttachmentId,
                 ServerPid = a.ServerPid,
                 State = a.State,

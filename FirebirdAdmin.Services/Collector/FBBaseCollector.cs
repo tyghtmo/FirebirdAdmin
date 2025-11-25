@@ -1,9 +1,7 @@
-using System;
 using FirebirdAdmin.Services.Infrastructure;
 using FirebirdAdmin.Domain.Monitoring;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.DependencyInjection;
 using FirebirdAdmin.Persistence;
 
 namespace FirebirdAdmin.Services.Collector
@@ -14,17 +12,11 @@ namespace FirebirdAdmin.Services.Collector
         private readonly FirebirdAdminDbContext _dbContext = dbContext;
         private readonly ILogger _logger = logger;
 
-        public async Task<List<T>> CollectAsync(Guid databaseId, CancellationToken cancellationToken)
+        public async Task<List<T>> CollectAsync(FBMonitoringRun monitoringRun, CancellationToken cancellationToken)
         {
-            _logStartingCollection(_logger, databaseId, null);
+            _logStartingCollection(_logger, monitoringRun.DatabaseId, null);
 
-            var database = await _dbContext.FirebirdDatabases.FindAsync([databaseId], cancellationToken);
-
-            if (database == null)
-            {
-                throw new ArgumentException($"Database with Id {databaseId} not found.");
-            }
-
+            var database = await _dbContext.FirebirdDatabases.FindAsync(new object[] { monitoringRun.DatabaseId }, cancellationToken) ?? throw new ArgumentException($"Database with Id {monitoringRun.DatabaseId} not found.");
             await using var connection = _connectionFactory.CreateConnection(database) as FbConnection;
             if (connection == null)
             {
@@ -33,12 +25,12 @@ namespace FirebirdAdmin.Services.Collector
             }
 
             await connection.OpenAsync(cancellationToken);
-            var result = await CollectInternalAsync(databaseId, connection, cancellationToken);
-            _logCompletedCollection(_logger, databaseId, null);
+            var result = await CollectInternalAsync(monitoringRun, connection, cancellationToken);
+            _logCompletedCollection(_logger, monitoringRun.DatabaseId, null);
             return result;
         }
 
-        protected abstract Task<List<T>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken);
+        protected abstract Task<List<T>> CollectInternalAsync(FBMonitoringRun monitoringRun, FbConnection connection, CancellationToken cancellationToken);
     
         # region Logging
     

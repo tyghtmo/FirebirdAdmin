@@ -12,7 +12,7 @@ namespace FirebirdAdmin.Services.Collector
     public class FBTransactionsCollector(FirebirdConnectionFactory connectionFactory, FirebirdAdminDbContext dbContext, ILogger<FBTransactionsCollector> logger) 
         : FBBaseCollector<FBTransactions>(connectionFactory, dbContext, logger)
     {
-        protected override async Task<List<FBTransactions>> CollectInternalAsync(Guid databaseId, FbConnection connection, CancellationToken cancellationToken)
+        protected override async Task<List<FBTransactions>> CollectInternalAsync(FBMonitoringRun monitoringRun, FbConnection connection, CancellationToken cancellationToken)
         {
             var sql = @"
             SELECT 
@@ -35,8 +35,8 @@ namespace FirebirdAdmin.Services.Collector
 
             return [.. transactions.Select(t => new FBTransactions
             {
-                DatabaseId = databaseId,
-                RecordedAt = DateTimeOffset.UtcNow,
+                DatabaseId = monitoringRun.DatabaseId,
+                MonitoringRunId = monitoringRun.Id,
                 TransactionId = t.TransactionId,
                 AttachmentId = t.AttachmentId,
                 State = t.State,

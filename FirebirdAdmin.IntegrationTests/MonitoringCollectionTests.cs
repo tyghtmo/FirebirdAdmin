@@ -6,8 +6,8 @@ using FirebirdAdmin.Services.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.DependencyInjection;
 using FirebirdSql.Data.FirebirdClient;
+using FirebirdAdmin.Domain.Monitoring;
 
 namespace FirebirdAdmin.IntegrationTests;
 
@@ -59,10 +59,11 @@ public class MonitoringCollectionTests : IntegrationTestBase
     {
         // Arrange
         var firebirdDb = await SetupFirebirdDatabase();
+        var monitoringRun = await SetupMonitoringRun(firebirdDb.Id);
         var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
 
         // Act
-        var result = await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
+        var result = await collector.CollectAsync(monitoringRun, CancellationToken.None);
 
         // Assert
         Assert.IsNotNull(result);
@@ -75,6 +76,7 @@ public class MonitoringCollectionTests : IntegrationTestBase
     {
         // Arrange
         var firebirdDb = await SetupFirebirdDatabase();
+        var monitoringRun = await SetupMonitoringRun(firebirdDb.Id);
         var collector = new FBTransactionsCollector(_connectionFactory, _dbContext, NullLogger<FBTransactionsCollector>.Instance);
 
         // Open a connection and start a transaction to ensure there is something to collect
@@ -83,30 +85,11 @@ public class MonitoringCollectionTests : IntegrationTestBase
         using var transaction = connection.BeginTransaction();
 
         // Act
-        var result = await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
+        var result = await collector.CollectAsync(monitoringRun, CancellationToken.None);
 
         // Assert
         Assert.IsNotNull(result);
         Assert.AreNotEqual(0, result.Count, "Should have collected at least one transaction");
-    }
-
-    [TestMethod]
-    public async Task Collect_ShouldThrow_WhenDatabaseNotFound()
-    {
-        // Arrange
-        var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
-        var nonExistentId = Guid.NewGuid();
-
-        // Act & Assert
-        try
-        {
-            await collector.CollectAsync(nonExistentId, CancellationToken.None);
-            Assert.Fail("Expected ArgumentException was not thrown.");
-        }
-        catch (ArgumentException)
-        {
-            // Expected
-        }
     }
 
     [TestMethod]
@@ -132,12 +115,14 @@ public class MonitoringCollectionTests : IntegrationTestBase
         _dbContext.FirebirdDatabases.Add(firebirdDb);
         await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
 
+        var monitoringRun = await SetupMonitoringRun(firebirdDb.Id);
+
         var collector = new FBAttachmentsCollector(_connectionFactory, _dbContext, NullLogger<FBAttachmentsCollector>.Instance);
 
         // Act & Assert
         try
         {
-            await collector.CollectAsync(firebirdDb.Id, CancellationToken.None);
+            await collector.CollectAsync(monitoringRun, CancellationToken.None);
             Assert.Fail("Expected exception was not thrown.");
         }
         catch (Exception ex) when (ex is not AssertFailedException)
@@ -171,6 +156,20 @@ public class MonitoringCollectionTests : IntegrationTestBase
         await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
 
         return firebirdDb;
+    }
+
+    private async Task<FBMonitoringRun> SetupMonitoringRun(Guid databaseId)
+    {
+        var monitoringRun = new FBMonitoringRun
+        {
+            DatabaseId = databaseId,
+            StartedAt = DateTimeOffset.UtcNow
+        };
+
+        _dbContext.FBMonitoringRuns.Add(monitoringRun);
+        await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
+
+        return monitoringRun;
     }
 
     public TestContext TestContext { get; set; }
