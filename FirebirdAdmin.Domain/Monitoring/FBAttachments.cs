@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace FirebirdAdmin.Domain.Monitoring
 {
@@ -32,5 +33,7 @@ namespace FirebirdAdmin.Domain.Monitoring
         public string? WireCryptPlugin { get; set; }
         public string? SessionTimezone { get; set; }
         public int? ParallelWorkers { get; set; }
+
+        public virtual ICollection<FBTransactions> Transactions { get; set; } = new List<FBTransactions>();
     }
 }

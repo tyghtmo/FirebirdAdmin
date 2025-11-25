@@ -17,5 +17,7 @@ namespace FirebirdAdmin.Domain.Monitoring
         public short AutoCommit { get; set; }
         public short AutoUndo { get; set; }
         public int StatId { get; set; }
+
+        public virtual FBAttachments Attachment { get; set; } = null!;
     }
 }

@@ -219,8 +219,6 @@ namespace FirebirdAdmin.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DatabaseId");
-
                     b.ToTable("FBAttachments", (string)null);
                 });
 
@@ -277,7 +275,7 @@ namespace FirebirdAdmin.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DatabaseId");
+                    b.HasIndex("DatabaseId", "RecordedAt", "AttachmentId");
 
                     b.ToTable("FBTransactions", (string)null);
                 });
@@ -301,7 +299,21 @@ namespace FirebirdAdmin.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FirebirdAdmin.Domain.Monitoring.FBAttachments", "Attachment")
+                        .WithMany("Transactions")
+                        .HasForeignKey("DatabaseId", "RecordedAt", "AttachmentId")
+                        .HasPrincipalKey("DatabaseId", "RecordedAt", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Attachment");
+
                     b.Navigation("Database");
+                });
+
+            modelBuilder.Entity("FirebirdAdmin.Domain.Monitoring.FBAttachments", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 #pragma warning restore 612, 618
         }

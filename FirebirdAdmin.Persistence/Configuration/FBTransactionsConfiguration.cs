@@ -37,6 +37,11 @@ namespace FirebirdAdmin.Persistence.Configuration
             builder.Property(x => x.AutoCommit);
             builder.Property(x => x.AutoUndo);
             builder.Property(x => x.StatId);
+
+            builder.HasOne(x => x.Attachment)
+                .WithMany(x => x.Transactions)
+                .HasForeignKey(x => new { x.DatabaseId, x.RecordedAt, x.AttachmentId })
+                .HasPrincipalKey(x => new { x.DatabaseId, x.RecordedAt, x.AttachmentId });
         }
     }
 }

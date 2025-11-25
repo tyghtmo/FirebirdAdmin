@@ -1,6 +1,7 @@
 using Testcontainers.PostgreSql;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Volumes;
 
 namespace FirebirdAdmin.IntegrationTests;
 
@@ -8,6 +9,7 @@ public abstract class IntegrationTestBase
 {
     protected readonly PostgreSqlContainer _postgresContainer;
     protected readonly IContainer _firebirdContainer;
+    protected readonly IVolume  _firebirdVolume;
 
     protected const string FIREBIRD_ROOT_PASSWORD = "masterkey";
     protected const string FIREBIRD_IMAGE = "firebirdsql/firebird:5";
@@ -22,7 +24,8 @@ public abstract class IntegrationTestBase
             .WithImage("postgres:15-alpine")
             .Build();
 
-        var firbirdVolume = new VolumeBuilder()
+        _firebirdVolume = new VolumeBuilder()
+            .WithName($"firebird-data-volume{Guid.NewGuid()}")
             .Build();
 
         _firebirdContainer = new ContainerBuilder()
@@ -31,7 +34,7 @@ public abstract class IntegrationTestBase
             .WithEnvironment("FIREBIRD_DATABASE", FIREBIRD_DATABASE)
             .WithEnvironment("FIREBIRD_DEFAULT_CHARSET", FIREBIRD_DEFAULT_CHARSET)
             .WithPortBinding(FIREBIRD_PORT, true)
-            .WithVolumeMount(firbirdVolume, "/var/lib/firebird/data")
+            .WithVolumeMount(_firebirdVolume, "/var/lib/firebird/data")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(FIREBIRD_PORT))
             .Build();
     }
@@ -48,6 +51,7 @@ public abstract class IntegrationTestBase
     {
         await _postgresContainer.DisposeAsync();
         await _firebirdContainer.DisposeAsync();
+        await _firebirdVolume.DisposeAsync();
     }
 
     protected string GetPostgresConnectionString()

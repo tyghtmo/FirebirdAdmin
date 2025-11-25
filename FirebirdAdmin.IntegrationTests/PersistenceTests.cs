@@ -133,12 +133,41 @@ public class PersistenceTests : IntegrationTestBase
     {
         // Arrange
         var database = await CreateTestDatabaseAsync();
+        var recordedAt = DateTimeOffset.UtcNow;
+        var attachmentId = 12345L;
+
+        var attachment = new Domain.Monitoring.FBAttachments
+        {
+            DatabaseId = database.Id,
+            RecordedAt = recordedAt,
+            AttachmentId = attachmentId,
+            State = 1,
+            AttachmentName = "Test Attachment",
+            User = "SYSDBA",
+            Role = "RDB$ADMIN",
+            RemoteProtocol = "TCP",
+            RemoteAddress = "127.0.0.1",
+            RemotePid = 1234,
+            CharacterSetId = 0,
+            Timestamp = DateTimeOffset.UtcNow,
+            GarbageCollection = 0,
+            RemoteProcess = "process.exe",
+            StatId = 1,
+            ClientVersion = "3.0",
+            RemoteVersion = "3.0",
+            RemoteHost = "localhost",
+            RemoteOsUser = "admin",
+            AuthMethod = "Srp",
+            SystemFlag = 0
+        };
+        _dbContext.FBAttachments.Add(attachment);
+
         var transaction = new Domain.Monitoring.FBTransactions
         {
             DatabaseId = database.Id,
-            RecordedAt = DateTimeOffset.UtcNow,
+            RecordedAt = recordedAt,
             TransactionId = 98765,
-            AttachmentId = 12345,
+            AttachmentId = attachmentId,
             State = 1,
             Timestamp = DateTimeOffset.UtcNow,
             TopTransaction = 98760,
@@ -173,11 +202,12 @@ public class PersistenceTests : IntegrationTestBase
     {
         // Arrange
         var database = await CreateTestDatabaseAsync();
+        var recordedAt = DateTimeOffset.UtcNow;
 
         var attachment = new Domain.Monitoring.FBAttachments
         {
             DatabaseId = database.Id,
-            RecordedAt = DateTimeOffset.UtcNow,
+            RecordedAt = recordedAt,
             AttachmentId = 12345,
             ServerPid = 1001,
             State = 1,
@@ -204,7 +234,7 @@ public class PersistenceTests : IntegrationTestBase
         var transaction = new Domain.Monitoring.FBTransactions
         {
             DatabaseId = database.Id,
-            RecordedAt = DateTimeOffset.UtcNow,
+            RecordedAt = recordedAt,
             TransactionId = 98765,
             AttachmentId = 12345,
             State = 1,
@@ -233,6 +263,79 @@ public class PersistenceTests : IntegrationTestBase
 
         Assert.IsNull(deletedAttachment, "Attachment should be deleted via cascade");
         Assert.IsNull(deletedTransaction, "Transaction should be deleted via cascade");
+    }
+
+    [TestMethod]
+    public async Task Can_Save_And_Retrieve_Attachment_With_Transactions()
+    {
+        // Arrange
+        var database = await CreateTestDatabaseAsync();
+        var recordedAt = DateTimeOffset.UtcNow;
+        var attachmentId = 1001L;
+
+        var attachment = new Domain.Monitoring.FBAttachments
+        {
+            DatabaseId = database.Id,
+            RecordedAt = recordedAt,
+            AttachmentId = attachmentId,
+            State = 1,
+            AttachmentName = "Test Attachment",
+            User = "SYSDBA",
+            Role = "RDB$ADMIN",
+            RemoteProtocol = "TCP",
+            RemoteAddress = "127.0.0.1",
+            RemotePid = 1234,
+            CharacterSetId = 0,
+            Timestamp = DateTimeOffset.UtcNow,
+            GarbageCollection = 0,
+            RemoteProcess = "process.exe",
+            StatId = 1,
+            ClientVersion = "3.0",
+            RemoteVersion = "3.0",
+            RemoteHost = "localhost",
+            RemoteOsUser = "admin",
+            AuthMethod = "Srp",
+            SystemFlag = 0
+        };
+
+        var transaction = new Domain.Monitoring.FBTransactions
+        {
+            DatabaseId = database.Id,
+            RecordedAt = recordedAt,
+            TransactionId = 2001L,
+            AttachmentId = attachmentId,
+            State = 1,
+            Timestamp = DateTimeOffset.UtcNow,
+            TopTransaction = 2000,
+            OldestTransaction = 1900,
+            OldestActive = 1950,
+            IsolationMode = 1,
+            LockTimeout = 0,
+            ReadOnly = 0,
+            AutoCommit = 1,
+            AutoUndo = 1,
+            StatId = 2
+        };
+
+        // Establish relationship
+        attachment.Transactions.Add(transaction);
+        
+        _dbContext.FBAttachments.Add(attachment);
+        await _dbContext.SaveChangesAsync();
+
+        _dbContext.ChangeTracker.Clear();
+
+        // Act
+        var savedAttachment = await _dbContext.FBAttachments
+            .Include(a => a.Transactions)
+            .FirstOrDefaultAsync(a => a.Id == attachment.Id);
+
+        // Assert
+        Assert.IsNotNull(savedAttachment);
+        Assert.AreEqual(1, savedAttachment.Transactions.Count);
+        var savedTransaction = savedAttachment.Transactions.First();
+        Assert.AreEqual(transaction.TransactionId, savedTransaction.TransactionId);
+        Assert.AreEqual(attachment.AttachmentId, savedTransaction.AttachmentId);
     }
 
     private async Task<FirebirdDatabase> CreateTestDatabaseAsync()
