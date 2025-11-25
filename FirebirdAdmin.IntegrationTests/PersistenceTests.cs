@@ -1,0 +1,259 @@
+using FirebirdAdmin.Domain;
+using FirebirdAdmin.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+
+namespace FirebirdAdmin.IntegrationTests;
+
+[TestClass]
+public class PersistenceTests : IntegrationTestBase
+{
+    private FirebirdAdminDbContext _dbContext = null!;
+
+    [TestInitialize]
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+
+        var options = new DbContextOptionsBuilder<FirebirdAdminDbContext>()
+            .UseNpgsql(GetPostgresConnectionString())
+            .Options;
+
+        _dbContext = new FirebirdAdminDbContext(options);
+        await _dbContext.Database.MigrateAsync();
+    }
+
+    [TestCleanup]
+    public override async Task DisposeAsync()
+    {
+        if (_dbContext != null)
+        {
+            await _dbContext.DisposeAsync();
+        }
+        await base.DisposeAsync();
+    }
+
+    [TestMethod]
+    public async Task Can_CRUD_FirebirdDatabase()
+    {
+        // Create
+        var database = new FirebirdDatabase
+        {
+            Name = "CRUD Test DB",
+            DatabasePath = "/path/to/crud.fdb",
+            Server = "localhost",
+            Port = 3050,
+            Username = "SYSDBA",
+            EncryptedPassword = "encrypted",
+            Charset = "UTF8",
+            Role = "RDB$ADMIN",
+            Dialect = 3,
+            ConnectionTimeout = 15,
+            PollingIntervalSeconds = 60
+        };
+
+        _dbContext.FirebirdDatabases.Add(database);
+        await _dbContext.SaveChangesAsync();
+
+        Assert.AreNotEqual(Guid.Empty, database.Id);
+
+        // Read
+        var retrieved = await _dbContext.FirebirdDatabases.FindAsync(database.Id);
+        Assert.IsNotNull(retrieved);
+        Assert.AreEqual("CRUD Test DB", retrieved.Name);
+
+        // Update
+        retrieved.Name = "Updated DB Name";
+        await _dbContext.SaveChangesAsync();
+
+        var updated = await _dbContext.FirebirdDatabases
+            .AsNoTracking()
+            .FirstOrDefaultAsync(d => d.Id == database.Id);
+        Assert.IsNotNull(updated);
+        Assert.AreEqual("Updated DB Name", updated.Name);
+
+        // Delete
+        _dbContext.FirebirdDatabases.Remove(retrieved);
+        await _dbContext.SaveChangesAsync();
+
+        var deleted = await _dbContext.FirebirdDatabases.FindAsync(database.Id);
+        Assert.IsNull(deleted);
+    }
+
+    [TestMethod]
+    public async Task Can_Add_And_Retrieve_FBAttachments()
+    {
+        // Arrange
+        var database = await CreateTestDatabaseAsync();
+        var attachment = new Domain.Monitoring.FBAttachments
+        {
+            DatabaseId = database.Id,
+            RecordedAt = DateTimeOffset.UtcNow,
+            AttachmentId = 12345,
+            ServerPid = 1001,
+            State = 1,
+            AttachmentName = "Test Attachment",
+            User = "SYSDBA",
+            Role = "RDB$ADMIN",
+            RemoteProtocol = "TCP",
+            RemoteAddress = "192.168.1.1",
+            RemotePid = 2002,
+            CharacterSetId = 1,
+            Timestamp = DateTimeOffset.UtcNow,
+            GarbageCollection = 0,
+            RemoteProcess = "MyApp.exe",
+            StatId = 1,
+            ClientVersion = "5.0.0",
+            RemoteVersion = "5.0.0",
+            RemoteHost = "ClientHost",
+            RemoteOsUser = "ClientUser",
+            AuthMethod = "Srp",
+            SystemFlag = 0
+        };
+
+        // Act
+        _dbContext.FBAttachments.Add(attachment);
+        await _dbContext.SaveChangesAsync();
+
+        // Assert
+        var savedAttachment = await _dbContext.FBAttachments
+            .Include(a => a.Database)
+            .FirstOrDefaultAsync(a => a.Id == attachment.Id);
+
+        Assert.IsNotNull(savedAttachment);
+        Assert.AreEqual(attachment.AttachmentName, savedAttachment.AttachmentName);
+        Assert.AreEqual(database.Id, savedAttachment.DatabaseId);
+        Assert.IsNotNull(savedAttachment.Database);
+        Assert.AreEqual(database.Name, savedAttachment.Database.Name);
+    }
+
+    [TestMethod]
+    public async Task Can_Add_And_Retrieve_FBTransactions()
+    {
+        // Arrange
+        var database = await CreateTestDatabaseAsync();
+        var transaction = new Domain.Monitoring.FBTransactions
+        {
+            DatabaseId = database.Id,
+            RecordedAt = DateTimeOffset.UtcNow,
+            TransactionId = 98765,
+            AttachmentId = 12345,
+            State = 1,
+            Timestamp = DateTimeOffset.UtcNow,
+            TopTransaction = 98760,
+            OldestTransaction = 98000,
+            OldestActive = 98700,
+            IsolationMode = 1,
+            LockTimeout = 0,
+            ReadOnly = 0,
+            AutoCommit = 1,
+            AutoUndo = 1,
+            StatId = 5
+        };
+
+        // Act
+        _dbContext.FBTransactions.Add(transaction);
+        await _dbContext.SaveChangesAsync();
+
+        // Assert
+        var savedTransaction = await _dbContext.FBTransactions
+            .Include(t => t.Database)
+            .FirstOrDefaultAsync(t => t.Id == transaction.Id);
+
+        Assert.IsNotNull(savedTransaction);
+        Assert.AreEqual(transaction.TransactionId, savedTransaction.TransactionId);
+        Assert.AreEqual(database.Id, savedTransaction.DatabaseId);
+        Assert.IsNotNull(savedTransaction.Database);
+        Assert.AreEqual(database.Name, savedTransaction.Database.Name);
+    }
+
+    [TestMethod]
+    public async Task Deleting_Database_Cascades_To_Monitoring_Data()
+    {
+        // Arrange
+        var database = await CreateTestDatabaseAsync();
+
+        var attachment = new Domain.Monitoring.FBAttachments
+        {
+            DatabaseId = database.Id,
+            RecordedAt = DateTimeOffset.UtcNow,
+            AttachmentId = 12345,
+            ServerPid = 1001,
+            State = 1,
+            AttachmentName = "Test Attachment",
+            User = "SYSDBA",
+            Role = "RDB$ADMIN",
+            RemoteProtocol = "TCP",
+            RemoteAddress = "192.168.1.1",
+            RemotePid = 2002,
+            CharacterSetId = 1,
+            Timestamp = DateTimeOffset.UtcNow,
+            GarbageCollection = 0,
+            RemoteProcess = "MyApp.exe",
+            StatId = 1,
+            ClientVersion = "5.0.0",
+            RemoteVersion = "5.0.0",
+            RemoteHost = "ClientHost",
+            RemoteOsUser = "ClientUser",
+            AuthMethod = "Srp",
+            SystemFlag = 0
+        };
+        _dbContext.FBAttachments.Add(attachment);
+
+        var transaction = new Domain.Monitoring.FBTransactions
+        {
+            DatabaseId = database.Id,
+            RecordedAt = DateTimeOffset.UtcNow,
+            TransactionId = 98765,
+            AttachmentId = 12345,
+            State = 1,
+            Timestamp = DateTimeOffset.UtcNow,
+            TopTransaction = 98760,
+            OldestTransaction = 98000,
+            OldestActive = 98700,
+            IsolationMode = 1,
+            LockTimeout = 0,
+            ReadOnly = 0,
+            AutoCommit = 1,
+            AutoUndo = 1,
+            StatId = 5
+        };
+        _dbContext.FBTransactions.Add(transaction);
+
+        await _dbContext.SaveChangesAsync();
+
+        // Act
+        _dbContext.FirebirdDatabases.Remove(database);
+        await _dbContext.SaveChangesAsync();
+
+        // Assert
+        var deletedAttachment = await _dbContext.FBAttachments.FindAsync(attachment.Id);
+        var deletedTransaction = await _dbContext.FBTransactions.FindAsync(transaction.Id);
+
+        Assert.IsNull(deletedAttachment, "Attachment should be deleted via cascade");
+        Assert.IsNull(deletedTransaction, "Transaction should be deleted via cascade");
+    }
+
+    private async Task<FirebirdDatabase> CreateTestDatabaseAsync()
+    {
+        var database = new FirebirdDatabase
+        {
+            Name = $"Test DB {Guid.NewGuid()}",
+            DatabasePath = "/path/to/db.fdb",
+            Server = "localhost",
+            Port = 3050,
+            Username = "SYSDBA",
+            EncryptedPassword = "encrypted",
+            Charset = "UTF8",
+            Role = "RDB$ADMIN",
+            Dialect = 3,
+            ConnectionTimeout = 15,
+            PollingIntervalSeconds = 60
+        };
+
+        _dbContext.FirebirdDatabases.Add(database);
+        await _dbContext.SaveChangesAsync();
+        return database;
+    }
+}
