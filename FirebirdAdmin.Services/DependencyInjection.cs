@@ -1,6 +1,7 @@
 using FirebirdAdmin.Services.Infrastructure;
 using FirebirdAdmin.Services.Security;
 using FirebirdAdmin.Services.Collector;
+using FirebirdAdmin.Services.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FirebirdAdmin.Services
@@ -11,6 +12,7 @@ namespace FirebirdAdmin.Services
         {
             services.AddSingleton<ICredentialManager, CredentialManager>();
             services.AddScoped<FirebirdConnectionFactory>();
+            services.AddScoped<IDatabaseRepository, DatabaseRepository>();
 
             services.AddScoped<FBAttachmentsCollector>();
             services.AddScoped<ICollector<Domain.Monitoring.FBAttachments>>(sp => sp.GetRequiredService<FBAttachmentsCollector>());

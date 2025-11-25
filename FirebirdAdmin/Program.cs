@@ -1,5 +1,6 @@
 using FirebirdAdmin.Services;
 using FirebirdAdmin.Persistence;
+using FirebirdAdmin.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// TODO Map Routes
+app.MapDatabaseEndpoints();
 
 app.Run();
