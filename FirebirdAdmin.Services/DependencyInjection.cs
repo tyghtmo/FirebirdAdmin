@@ -3,6 +3,7 @@ using FirebirdAdmin.Services.Security;
 using FirebirdAdmin.Services.Collector;
 using FirebirdAdmin.Services.Repositories;
 using Microsoft.Extensions.DependencyInjection;
+using Gridify;
 
 namespace FirebirdAdmin.Services
 {
@@ -10,9 +11,12 @@ namespace FirebirdAdmin.Services
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
+            GridifyGlobalConfiguration.EnableEntityFrameworkCompatibilityLayer();
+
             services.AddSingleton<ICredentialManager, CredentialManager>();
             services.AddScoped<FirebirdConnectionFactory>();
             services.AddScoped<IDatabaseRepository, DatabaseRepository>();
+            services.AddScoped<IMonitoringRepository, MonitoringRepository>();
 
             services.AddScoped<FBAttachmentsCollector>();
             services.AddScoped<ICollector<Domain.Monitoring.FBAttachments>>(sp => sp.GetRequiredService<FBAttachmentsCollector>());

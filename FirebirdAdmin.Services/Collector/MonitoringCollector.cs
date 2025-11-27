@@ -23,7 +23,7 @@ namespace FirebirdAdmin.Services.Collector
             {
                 try
                 {
-                    await CollectForDatabaseAsync(database, cancellationToken);
+                    await CollectForDatabaseInternalAsync(database, cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -32,7 +32,20 @@ namespace FirebirdAdmin.Services.Collector
             }
         }
 
-        private async Task CollectForDatabaseAsync(FirebirdDatabase database, CancellationToken cancellationToken)
+        public async Task CollectForDatabaseAsync(Guid databaseId, CancellationToken cancellationToken)
+        {
+            var database = await _dbContext.FirebirdDatabases.FindAsync([databaseId], cancellationToken);
+
+            if (database == null)
+            {
+                _logger.LogWarning("Database with ID {DatabaseId} not found", databaseId);
+                return;
+            }
+
+            await CollectForDatabaseInternalAsync(database, cancellationToken);
+        }
+
+        private async Task CollectForDatabaseInternalAsync(FirebirdDatabase database, CancellationToken cancellationToken)
         {
             var run = new FBMonitoringRun
             {
