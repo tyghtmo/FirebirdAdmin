@@ -1,6 +1,7 @@
 using FirebirdAdmin.Domain;
 using FirebirdAdmin.Persistence;
 using FirebirdAdmin.Services.Repositories;
+using Gridify;
 using Microsoft.EntityFrameworkCore;
 
 namespace FirebirdAdmin.IntegrationTests;
@@ -118,11 +119,12 @@ public class DatabaseRepositoryTests : IntegrationTestBase
         await _dbContext.SaveChangesAsync(TestContext.CancellationToken);
 
         // Act
-        var result = await _repository.GetAllAsync(TestContext.CancellationToken);
+        var result = await _repository.GetAllAsync(new GridifyQuery { Page = 1, PageSize = 10 }, TestContext.CancellationToken);
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(2, result.Count());
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual(2, result.Data.Count());
     }
 
     [TestMethod]

@@ -1,14 +1,17 @@
 using FirebirdAdmin.Domain;
 using FirebirdAdmin.Persistence;
+using Gridify;
+using Gridify.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 
 namespace FirebirdAdmin.Services.Repositories;
 
 public class DatabaseRepository(FirebirdAdminDbContext dbContext) : IDatabaseRepository
 {
-    public async Task<IEnumerable<FirebirdDatabase>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Paging<FirebirdDatabase>> GetAllAsync(GridifyQuery gridifyQuery, CancellationToken cancellationToken = default)
     {
-        return await dbContext.FirebirdDatabases.ToListAsync(cancellationToken);
+        return await dbContext.FirebirdDatabases
+            .GridifyAsync(gridifyQuery, cancellationToken);
     }
 
     public async Task<FirebirdDatabase?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)

@@ -3,6 +3,7 @@ using FirebirdAdmin.DTOs;
 using FirebirdAdmin.Services.Infrastructure;
 using FirebirdAdmin.Services.Repositories;
 using FirebirdAdmin.Services.Security;
+using Gridify;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FirebirdAdmin.Endpoints;
@@ -22,10 +23,13 @@ public static class DatabaseEndpoints
         group.MapPost("/{id}/test-connection", TestConnection);
     }
 
-    private static async Task<IResult> GetAllDatabases(IDatabaseRepository repository)
+    private static async Task<IResult> GetAllDatabases(
+        [AsParameters] GridifyQuery query,
+        IDatabaseRepository repository,
+        CancellationToken cancellationToken)
     {
-        var databases = await repository.GetAllAsync();
-        var dtos = databases.Select(db => new DatabaseSummaryDto(
+        var result = await repository.GetAllAsync(query, cancellationToken);
+        var dtos = result.Data.Select(db => new DatabaseSummaryDto(
             db.Id,
             db.Name,
             db.Server,
@@ -33,12 +37,15 @@ public static class DatabaseEndpoints
             db.PollingIntervalSeconds
         ));
 
-        return Results.Ok(dtos);
+        return Results.Ok(new Paging<DatabaseSummaryDto>(result.Count, dtos));
     }
 
-    private static async Task<IResult> GetDatabaseById(Guid id, IDatabaseRepository repository)
+    private static async Task<IResult> GetDatabaseById(
+        Guid id,
+        IDatabaseRepository repository,
+        CancellationToken cancellationToken)
     {
-        var db = await repository.GetByIdAsync(id);
+        var db = await repository.GetByIdAsync(id, cancellationToken);
 
         if (db == null)
         {
@@ -65,7 +72,8 @@ public static class DatabaseEndpoints
     private static async Task<IResult> CreateDatabase(
         [FromBody] CreateDatabaseDto dto,
         IDatabaseRepository repository,
-        ICredentialManager credentialManager)
+        ICredentialManager credentialManager,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(dto.Name) ||
             string.IsNullOrWhiteSpace(dto.Server) ||
@@ -92,7 +100,7 @@ public static class DatabaseEndpoints
             PollingIntervalSeconds = dto.PollingIntervalSeconds
         };
 
-        await repository.AddAsync(database);
+        await repository.AddAsync(database, cancellationToken);
 
         var resultDto = new DatabaseDetailDto(
             database.Id,
@@ -115,7 +123,8 @@ public static class DatabaseEndpoints
         Guid id,
         [FromBody] UpdateDatabaseDto dto,
         IDatabaseRepository repository,
-        ICredentialManager credentialManager)
+        ICredentialManager credentialManager,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(dto.Name) ||
             string.IsNullOrWhiteSpace(dto.Server) ||
@@ -127,7 +136,7 @@ public static class DatabaseEndpoints
             return Results.BadRequest("Invalid input data.");
         }
 
-        var database = await repository.GetByIdAsync(id);
+        var database = await repository.GetByIdAsync(id, cancellationToken);
 
         if (database == null)
         {
@@ -151,7 +160,7 @@ public static class DatabaseEndpoints
         database.ConnectionTimeout = dto.ConnectionTimeout;
         database.PollingIntervalSeconds = dto.PollingIntervalSeconds;
 
-        await repository.UpdateAsync(database);
+        await repository.UpdateAsync(database, cancellationToken);
 
         var resultDto = new DatabaseDetailDto(
             database.Id,
@@ -170,16 +179,19 @@ public static class DatabaseEndpoints
         return Results.Ok(resultDto);
     }
 
-    private static async Task<IResult> DeleteDatabase(Guid id, IDatabaseRepository repository)
+    private static async Task<IResult> DeleteDatabase(
+        Guid id,
+        IDatabaseRepository repository,
+        CancellationToken cancellationToken)
     {
-        var database = await repository.GetByIdAsync(id);
+        var database = await repository.GetByIdAsync(id, cancellationToken);
 
         if (database == null)
         {
             return Results.NotFound();
         }
 
-        await repository.DeleteAsync(database);
+        await repository.DeleteAsync(database, cancellationToken);
 
         return Results.NoContent();
     }
@@ -187,9 +199,10 @@ public static class DatabaseEndpoints
     private static async Task<IResult> TestConnection(
         Guid id,
         IDatabaseRepository repository,
-        FirebirdConnectionFactory connectionFactory)
+        FirebirdConnectionFactory connectionFactory,
+        CancellationToken cancellationToken)
     {
-        var database = await repository.GetByIdAsync(id);
+        var database = await repository.GetByIdAsync(id, cancellationToken);
 
         if (database == null)
         {

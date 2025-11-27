@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using FirebirdAdmin.DTOs;
 using FirebirdAdmin.Persistence;
+using Gridify;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -66,12 +67,12 @@ public class DatabaseEndpointsTests : IntegrationTestBase
     [TestMethod]
     public async Task GetAllDatabases_ShouldReturnEmptyList_WhenNoDatabasesExist()
     {
-        var response = await _client.GetAsync("/api/databases", TestContext.CancellationToken);
+        var response = await _client.GetAsync("/api/databases?page=1&pageSize=10", TestContext.CancellationToken);
         response.EnsureSuccessStatusCode();
 
-        var databases = await response.Content.ReadFromJsonAsync<IEnumerable<DatabaseSummaryDto>>(TestContext.CancellationToken);
-        Assert.IsNotNull(databases);
-        Assert.AreEqual(0, databases.Count());
+        var result = await response.Content.ReadFromJsonAsync<Paging<DatabaseSummaryDto>>(TestContext.CancellationToken);
+        Assert.IsNotNull(result);
+        Assert.AreEqual(0, result.Count);
     }
 
     [TestMethod]
@@ -100,10 +101,10 @@ public class DatabaseEndpointsTests : IntegrationTestBase
         Assert.AreNotEqual(Guid.Empty, createdDb.Id);
 
         // Verify it exists in the list
-        var listResponse = await _client.GetAsync("/api/databases", TestContext.CancellationToken);
-        var databases = await listResponse.Content.ReadFromJsonAsync<IEnumerable<DatabaseSummaryDto>>(TestContext.CancellationToken);
-        Assert.IsNotNull(databases);
-        Assert.AreEqual(1, databases.Count());
+        var listResponse = await _client.GetAsync("/api/databases?page=1&pageSize=10", TestContext.CancellationToken);
+        var result = await listResponse.Content.ReadFromJsonAsync<Paging<DatabaseSummaryDto>>(TestContext.CancellationToken);
+        Assert.IsNotNull(result);
+        Assert.AreEqual(1, result.Count);
     }
 
     [TestMethod]
