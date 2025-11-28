@@ -38,14 +38,15 @@ namespace FirebirdAdmin.Services.Collector
                 MON$AUTH_METHOD AS AuthMethod,
                 MON$SYSTEM_FLAG AS SystemFlag,
                 MON$IDLE_TIMEOUT AS IdleTimeout,
-                CAST(MON$IDLE_TIMER AS TIMESTAMP) AS IdleTimer,
+                MON$IDLE_TIMER AS IdleTimer,
                 MON$STATEMENT_TIMEOUT AS StatementTimeout,
                 MON$WIRE_COMPRESSED AS WireCompressed,
                 MON$WIRE_ENCRYPTED AS WireEncrypted,
                 MON$WIRE_CRYPT_PLUGIN AS WireCryptPlugin,
                 MON$SESSION_TIMEZONE AS SessionTimezone,
                 MON$PARALLEL_WORKERS AS ParallelWorkers
-            FROM MON$ATTACHMENTS";
+            FROM MON$ATTACHMENTS
+            WHERE MON$ATTACHMENT_ID <> CURRENT_CONNECTION";
 
             var attachments = await connection.QueryAsync<FBAttachmentDBModel>(new CommandDefinition(sql, cancellationToken: cancellationToken));
 

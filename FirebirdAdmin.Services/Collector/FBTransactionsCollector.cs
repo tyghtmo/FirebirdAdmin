@@ -29,7 +29,8 @@ namespace FirebirdAdmin.Services.Collector
                 MON$AUTO_COMMIT AS AutoCommit, 
                 MON$AUTO_UNDO AS AutoUndo, 
                 MON$STAT_ID AS StatId
-            FROM MON$TRANSACTIONS";
+            FROM MON$TRANSACTIONS
+            WHERE MON$ATTACHMENT_ID <> CURRENT_CONNECTION";
 
             var transactions = await connection.QueryAsync<FBTransactionDBModel>(new CommandDefinition(sql, cancellationToken: cancellationToken));
 
