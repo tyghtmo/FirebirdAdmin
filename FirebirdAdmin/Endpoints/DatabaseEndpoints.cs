@@ -25,7 +25,7 @@ public static class DatabaseEndpoints
     }
 
     private static async Task<Ok<Paging<DatabaseSummaryDto>>> GetAllDatabases(
-        [AsParameters] GridifyQuery query,
+        [AsParameters] ApiQuery query,
         IDatabaseRepository repository,
         CancellationToken cancellationToken)
     {

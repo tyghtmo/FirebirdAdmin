@@ -71,7 +71,7 @@ public static class MonitoringEndpoints
 
     private static async Task<Results<Ok<Paging<MonitoringRunDto>>, NotFound>> GetMonitoringRunsByDatabase(
         Guid id,
-        [AsParameters] GridifyQuery query,
+        [AsParameters] ApiQuery query,
         IMonitoringRepository repository,
         IDatabaseRepository databaseRepository,
         CancellationToken cancellationToken)
@@ -153,7 +153,7 @@ public static class MonitoringEndpoints
 
     private static async Task<Results<Ok<Paging<AttachmentDto>>, NotFound>> GetAttachmentsByMonitoringRun(
         Guid id,
-        [AsParameters] GridifyQuery query,
+        [AsParameters] ApiQuery query,
         IMonitoringRepository repository,
         CancellationToken cancellationToken)
     {
@@ -200,7 +200,7 @@ public static class MonitoringEndpoints
 
     private static async Task<Results<Ok<Paging<TransactionDto>>, NotFound>> GetTransactionsByMonitoringRun(
         Guid id,
-        [AsParameters] GridifyQuery query,
+        [AsParameters] ApiQuery query,
         IMonitoringRepository repository,
         CancellationToken cancellationToken)
     {
