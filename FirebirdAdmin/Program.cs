@@ -18,14 +18,15 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
+app.MapOpenApi();
+app.MapScalarApiReference();
 
 app.MapDatabaseEndpoints();
 app.MapMonitoringEndpoints();
 
-app.Run();
 app.RunMigrations();
+
+app.Run();
