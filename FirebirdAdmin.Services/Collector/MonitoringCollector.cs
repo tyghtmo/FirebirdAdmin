@@ -54,6 +54,8 @@ namespace FirebirdAdmin.Services.Collector
                 StartedAt = DateTimeOffset.UtcNow
             };
 
+            _logger.LogInformation("Starting monitoring collection for database {DatabaseName}", database.Name);
+
             _dbContext.FBMonitoringRuns.Add(run);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -68,6 +70,8 @@ namespace FirebirdAdmin.Services.Collector
                      _logger.LogError(ex, "Error running collector {CollectorType} for database {DatabaseName}", collector.GetType().Name, database.Name);
                 }
             }
+
+            _logger.LogInformation("Completed monitoring collection for database {DatabaseName}", database.Name);
 
             run.CompletedAt = DateTimeOffset.UtcNow;
             await _dbContext.SaveChangesAsync(cancellationToken);

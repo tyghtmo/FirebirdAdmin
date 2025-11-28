@@ -201,6 +201,7 @@ public static class DatabaseEndpoints
         Guid id,
         IDatabaseRepository repository,
         FirebirdConnectionFactory connectionFactory,
+        ILogger<FirebirdConnectionFactory> logger,
         CancellationToken cancellationToken)
     {
         var database = await repository.GetByIdAsync(id, cancellationToken);
@@ -218,6 +219,7 @@ public static class DatabaseEndpoints
         }
         catch (Exception ex)
         {
+            logger.LogError(ex, "Connection test failed for database {DatabaseId} ({DatabaseName})", id, database.Name);
             return TypedResults.Ok(new ConnectionResultDto(false, $"Connection failed: {ex.Message}"));
         }
     }

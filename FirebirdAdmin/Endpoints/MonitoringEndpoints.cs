@@ -31,16 +31,20 @@ public static class MonitoringEndpoints
 
     private static async Task<Accepted> TriggerCollection(
         [FromBody] CollectRequestDto? request,
-        IMonitoringCollector monitoringCollector,
+        IServiceScopeFactory serviceScopeFactory,
+        ILogger<IMonitoringCollector> logger,
         CancellationToken cancellationToken)
     {
         Guid? databaseId = request?.DatabaseId;
 
-        // Start collection asynchronously
+        // Start collection asynchronously with a new scope
         _ = Task.Run(async () =>
         {
             try
             {
+                using var scope = serviceScopeFactory.CreateScope();
+                var monitoringCollector = scope.ServiceProvider.GetRequiredService<IMonitoringCollector>();
+                
                 if (databaseId.HasValue)
                 {
                     await monitoringCollector.CollectForDatabaseAsync(databaseId.Value, cancellationToken);
@@ -50,9 +54,10 @@ public static class MonitoringEndpoints
                     await monitoringCollector.CollectAllAsync(cancellationToken);
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Log error - in production, use proper logging
+                logger.LogError(ex, "Error occurred during monitoring collection{DatabaseInfo}",
+                    databaseId.HasValue ? $" for database ID {databaseId.Value}" : string.Empty);
             }
         }, cancellationToken);
 
