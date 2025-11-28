@@ -2,6 +2,7 @@ using FirebirdAdmin.DTOs;
 using FirebirdAdmin.Services.Collector;
 using FirebirdAdmin.Services.Repositories;
 using Gridify;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FirebirdAdmin.Endpoints;
@@ -28,7 +29,7 @@ public static class MonitoringEndpoints
         runGroup.MapGet("/transactions", GetTransactionsByMonitoringRun);
     }
 
-    private static async Task<IResult> TriggerCollection(
+    private static async Task<Accepted> TriggerCollection(
         [FromBody] CollectRequestDto? request,
         IMonitoringCollector monitoringCollector,
         CancellationToken cancellationToken)
@@ -56,18 +57,14 @@ public static class MonitoringEndpoints
         }, cancellationToken);
 
         // Return 202 Accepted with information on how to check status
-        var response = new
-        {
-            Message = "Collection started",
-            StatusEndpoint = databaseId.HasValue 
-                ? $"/api/databases/{databaseId.Value}/monitoring-runs"
-                : "/api/monitoring-runs"
-        };
+        Uri statusUri = databaseId.HasValue 
+            ? new Uri($"/api/databases/{databaseId.Value}/monitoring-runs", UriKind.Relative) 
+            : new Uri("/api/monitoring-runs", UriKind.Relative);
 
-        return Results.Accepted("/api/monitoring/collect", response);
+        return TypedResults.Accepted(statusUri);
     }
 
-    private static async Task<IResult> GetMonitoringRunsByDatabase(
+    private static async Task<Results<Ok<Paging<MonitoringRunDto>>, NotFound>> GetMonitoringRunsByDatabase(
         Guid id,
         [AsParameters] GridifyQuery query,
         IMonitoringRepository repository,
@@ -78,7 +75,7 @@ public static class MonitoringEndpoints
         var database = await databaseRepository.GetByIdAsync(id, cancellationToken);
         if (database == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         var result = await repository.GetMonitoringRunsByDatabaseAsync(id, query, cancellationToken);
@@ -109,10 +106,10 @@ public static class MonitoringEndpoints
             ));
         }
 
-        return Results.Ok(new Paging<MonitoringRunDto>(result.Count, dtos));
+        return TypedResults.Ok(new Paging<MonitoringRunDto>(result.Count, dtos));
     }
 
-    private static async Task<IResult> GetMonitoringRunById(
+    private static async Task<Results<Ok<MonitoringRunDetailDto>, NotFound>> GetMonitoringRunById(
         Guid id,
         IMonitoringRepository repository,
         CancellationToken cancellationToken)
@@ -121,7 +118,7 @@ public static class MonitoringEndpoints
 
         if (run == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         // Get counts
@@ -146,10 +143,10 @@ public static class MonitoringEndpoints
             transactions.Count
         );
 
-        return Results.Ok(dto);
+        return TypedResults.Ok(dto);
     }
 
-    private static async Task<IResult> GetAttachmentsByMonitoringRun(
+    private static async Task<Results<Ok<Paging<AttachmentDto>>, NotFound>> GetAttachmentsByMonitoringRun(
         Guid id,
         [AsParameters] GridifyQuery query,
         IMonitoringRepository repository,
@@ -159,7 +156,7 @@ public static class MonitoringEndpoints
         var run = await repository.GetMonitoringRunByIdAsync(id, cancellationToken);
         if (run == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         var result = await repository.GetAttachmentsByMonitoringRunAsync(id, run.DatabaseId, query, cancellationToken);
@@ -193,10 +190,10 @@ public static class MonitoringEndpoints
             a.Transactions?.Count ?? 0
         ));
 
-        return Results.Ok(new Paging<AttachmentDto>(result.Count, dtos));
+        return TypedResults.Ok(new Paging<AttachmentDto>(result.Count, dtos));
     }
 
-    private static async Task<IResult> GetTransactionsByMonitoringRun(
+    private static async Task<Results<Ok<Paging<TransactionDto>>, NotFound>> GetTransactionsByMonitoringRun(
         Guid id,
         [AsParameters] GridifyQuery query,
         IMonitoringRepository repository,
@@ -206,7 +203,7 @@ public static class MonitoringEndpoints
         var run = await repository.GetMonitoringRunByIdAsync(id, cancellationToken);
         if (run == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         var result = await repository.GetTransactionsByMonitoringRunAsync(id, run.DatabaseId, query, cancellationToken);
@@ -228,6 +225,6 @@ public static class MonitoringEndpoints
             t.StatId
         ));
 
-        return Results.Ok(new Paging<TransactionDto>(result.Count, dtos));
+        return TypedResults.Ok(new Paging<TransactionDto>(result.Count, dtos));
     }
 }

@@ -4,6 +4,7 @@ using FirebirdAdmin.Services.Infrastructure;
 using FirebirdAdmin.Services.Repositories;
 using FirebirdAdmin.Services.Security;
 using Gridify;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FirebirdAdmin.Endpoints;
@@ -23,7 +24,7 @@ public static class DatabaseEndpoints
         group.MapPost("/{id}/test-connection", TestConnection);
     }
 
-    private static async Task<IResult> GetAllDatabases(
+    private static async Task<Ok<Paging<DatabaseSummaryDto>>> GetAllDatabases(
         [AsParameters] GridifyQuery query,
         IDatabaseRepository repository,
         CancellationToken cancellationToken)
@@ -37,10 +38,10 @@ public static class DatabaseEndpoints
             db.PollingIntervalSeconds
         ));
 
-        return Results.Ok(new Paging<DatabaseSummaryDto>(result.Count, dtos));
+        return TypedResults.Ok(new Paging<DatabaseSummaryDto>(result.Count, dtos));
     }
 
-    private static async Task<IResult> GetDatabaseById(
+    private static async Task<Results<Ok<DatabaseDetailDto>, NotFound>> GetDatabaseById(
         Guid id,
         IDatabaseRepository repository,
         CancellationToken cancellationToken)
@@ -49,7 +50,7 @@ public static class DatabaseEndpoints
 
         if (db == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         var dto = new DatabaseDetailDto(
@@ -66,10 +67,10 @@ public static class DatabaseEndpoints
             db.PollingIntervalSeconds
         );
 
-        return Results.Ok(dto);
+        return TypedResults.Ok(dto);
     }
 
-    private static async Task<IResult> CreateDatabase(
+    private static async Task<Results<Created<DatabaseDetailDto>, BadRequest<string>>> CreateDatabase(
         [FromBody] CreateDatabaseDto dto,
         IDatabaseRepository repository,
         ICredentialManager credentialManager,
@@ -82,7 +83,7 @@ public static class DatabaseEndpoints
             dto.Port <= 0 ||
             dto.PollingIntervalSeconds <= 0)
         {
-            return Results.BadRequest("Invalid input data.");
+            return TypedResults.BadRequest("Invalid input data.");
         }
 
         var database = new FirebirdDatabase
@@ -116,10 +117,10 @@ public static class DatabaseEndpoints
             database.PollingIntervalSeconds
         );
 
-        return Results.Created($"/api/databases/{database.Id}", resultDto);
+        return TypedResults.Created($"/api/databases/{database.Id}", resultDto);
     }
 
-    private static async Task<IResult> UpdateDatabase(
+    private static async Task<Results<Ok<DatabaseDetailDto>, NotFound, BadRequest<string>>> UpdateDatabase(
         Guid id,
         [FromBody] UpdateDatabaseDto dto,
         IDatabaseRepository repository,
@@ -133,14 +134,14 @@ public static class DatabaseEndpoints
             dto.Port <= 0 ||
             dto.PollingIntervalSeconds <= 0)
         {
-            return Results.BadRequest("Invalid input data.");
+            return TypedResults.BadRequest("Invalid input data.");
         }
 
         var database = await repository.GetByIdAsync(id, cancellationToken);
 
         if (database == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         database.Name = dto.Name;
@@ -176,10 +177,10 @@ public static class DatabaseEndpoints
             database.PollingIntervalSeconds
         );
 
-        return Results.Ok(resultDto);
+        return TypedResults.Ok(resultDto);
     }
 
-    private static async Task<IResult> DeleteDatabase(
+    private static async Task<Results<NoContent, NotFound>> DeleteDatabase(
         Guid id,
         IDatabaseRepository repository,
         CancellationToken cancellationToken)
@@ -188,15 +189,15 @@ public static class DatabaseEndpoints
 
         if (database == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         await repository.DeleteAsync(database, cancellationToken);
 
-        return Results.NoContent();
+        return TypedResults.NoContent();
     }
 
-    private static async Task<IResult> TestConnection(
+    private static async Task<Results<Ok<ConnectionResultDto>, NotFound>> TestConnection(
         Guid id,
         IDatabaseRepository repository,
         FirebirdConnectionFactory connectionFactory,
@@ -206,18 +207,18 @@ public static class DatabaseEndpoints
 
         if (database == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
         try
         {
             using var connection = connectionFactory.CreateConnection(database);
             connection.Open();
-            return Results.Ok(new ConnectionResultDto(true, "Connection successful."));
+            return TypedResults.Ok(new ConnectionResultDto(true, "Connection successful."));
         }
         catch (Exception ex)
         {
-            return Results.Ok(new ConnectionResultDto(false, $"Connection failed: {ex.Message}"));
+            return TypedResults.Ok(new ConnectionResultDto(false, $"Connection failed: {ex.Message}"));
         }
     }
 }
